@@ -1,5 +1,59 @@
 # Fork notes
 
-## Small options
+Vela with a signed-in Google account. Builds as its own app (`dev.wayfinder.vela`, "Vela+") beside the official one.
 
+- Build: `fork/build.sh` (release APK), or `fork/build.sh <gradle tasks>`.
+- Update from upstream: `git fetch upstream && git merge upstream/main`. Lines changed in upstream files are marked `fork`.
+
+## Google account (`app.vela.google`, `app.vela.core.google`)
+
+- Sign-in happens on Google's own page in a WebView profile of its own (`GoogleWeb`), apart from Vela's hidden pages. Search, routes and navigation stay signed out.
+- `GoogleSync` drives Google's Maps page and reads its answers: labels, lists (500 places each), the latest 20 history entries. `GoogleLabels` writes label edits through Google's own label box and reads them back.
+- `GoogleAccount` is the copy on the device plus the queue of label edits. Its labels and lists are merged into Vela's lists under `google:` ids by `PlaceListStore.guard`, so an edit to a copied list does not hold.
+- Home and Work from Google fill empty shortcuts once; changes to them are not sent back.
+
+## Road reports (`app.vela.reports`)
+
+- `MapsBridge` wakes Google Maps by binding a service it exports, then asks the Maps Adblock module inside it to send the report through Maps' own sender and account. Needs Android 14, Maps 26.50 or newer and the module's "Reports from Vela+" switch.
+- The module answers only an app signed with this fork's key (`ReportBridge.VELA_CERT`); change the key and it must change too.
+- Practice mode (on until switched off) does everything but the send. The module also sends nothing unless a request says `real`.
+- A request is never repeated, since a repeat could make a second report. The place is the phone's own, never a simulated one.
+
+## Search at the bottom (`app.vela.ui.BottomSearch`)
+
+- On by default, Settings > Map > "Search bar at the bottom". The bar, chips and search page are Vela's own; the column holding them is anchored to the bottom and laid out in reverse, so the field is never remounted.
+- The bar rests on an open place or results sheet and hides once that sheet covers most of the screen. Directions keep their card at the top, and anything else that owns the bottom edge sends the bar back up (`BottomSearch.at`).
+- The map's bottom buttons and credits rise by `BottomSearch.lift`; the compass moves up into the free corner (`TopButtons`).
+- The map's buttons are one column in the bottom corner (`MapStack`): locate, parking, report, layers. Each has a switch in Settings > Map > Map buttons, and the rest close up over one that is off.
+
+## App themes (`app.vela.ui.theme.AppSkin`)
+
+- Settings > Appearance > Theme: Vela (as before), Google Maps style, Apple Maps style. A theme is one `Skin`: Material colors, sheets, map buttons, the drive's bar and turn card, corner shapes and the map's colors. It changes at once, and light, dark and black stay a separate choice.
+- `SheetPalette`, `mapButtonColor` and its siblings, `NavBarColor`, the banner colors, `Floating.shape` and `MapButtonShape` read the skin. A new theme is a new `Skin` in `AppSkin.all`; new chrome takes its colors from one of those.
+- A theme with a `mapPalette` decides `MapColors.current()`, so the map colors choice and wallpaper colors show only under Vela. The Apple style's map is `SkinMap`; its colors were picked by eye.
+
+## Chips and search bar over the map (`app.vela.ui.map.MapChip`)
+
+- Home and Work lead the category chips once they are set, and open the saved place. Each hides while the phone is within 200 m of it (`ShortcutChips`). With the chips reduced to one button they head its menu; with the chips hidden they do not show.
+- The chips and the search bar take the round map buttons' fill, ring, shadow and ink (`mapButtonColor`, `mapButtonRing`, `mapButtonInk`).
+
+## Power in a drive (`NavRefreshRate`, `app.vela.ui.nav.NavSaver`)
+
+- Settings > Navigation > "Navigation refresh rate": the window asks for the screen's nearest rate that is no lower, and MapLibre's frame cap (`HeatCap`) goes to the chosen rate. Android has the last word on the screen's own rate.
+- "Power saving screen" is laid out as Google Maps' own: a black map with gray roads and a white route (`NavSaverMap`), the turn and trip in white on it (`NavSaverScreen`). Its style is loaded anew on opening and closing, layers it does not want are hidden by minimum zoom, and the map lies over the drive's buttons meanwhile. It asks for 30 Hz at most and draws at 20.
+- It opens from the moon button, when the screen goes off in a drive, or after a chosen time without a touch. "Show the map near turns" uses the same distance as Vela's turn wake.
+
+## Small options (`app.vela.ui.ForkOptions`)
+
+- Search: results start nearest first, and the arrows on suggestions are off. An opened list keeps its own order.
+- Navigation: a switch for each round button, and a "Driving" entry in the app icon's menu (`DrivingShortcut`).
 - Navigation: "Show speed and speed limit" is two switches, the home map (moving without a route, driving mode) and navigation (`SpeedDisplay.shown`). The car screen follows both.
+- Appearance: "Floating theme" (`Floating`: every bottom sheet and the drive's bar take their margins and shape from it) and "Highest refresh rate" (off, `NavRefreshRate.FASTEST`).
+- Layers panel: a Labels tile, the same switch as the Google labels list's "Show on map".
+- Apple Maps links: `AppleMapsLink` in :core. Android hands them over only after they are added under the app's "Open by default" page.
+
+## Other changes
+
+- Every drawer has an X in its corner (`SheetCloseButton` where Vela had none).
+- The self-updater offers nothing: upstream's releases are a different app.
+- Recent searches and places keep 30 entries instead of 8.

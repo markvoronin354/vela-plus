@@ -2326,6 +2326,7 @@ class MapViewModel @Inject constructor(
     fun renamePlace(p: Place, name: String) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
+        if (app.vela.google.GoogleAccounts.renamed(p, trimmed)) return // fork
         // An address saved from a search has its street as the name and only the locality as
         // the address (the parser takes the name off the front): the rename moves the street into
         // the address so the row, Copy and Share keep it (issue 736), once. Whether the place is
@@ -4276,6 +4277,7 @@ class MapViewModel @Inject constructor(
         if (_state.value.pickingStop) { addStop(p); return }
         if (_state.value.pickingDest) { setDirectionsDestination(p); return }
         if (_state.value.pickingOrigin) { setDirectionsOrigin(p); return }
+        app.vela.google.GoogleAccounts.opened(p)?.let { selectPlace(it, lookup && it.featureId != null, frame); return } // fork
         suggestJob?.cancel()
         routeJob?.cancel() // a directions fetch in flight must not resurrect the stale panel
         _state.update {
@@ -6864,6 +6866,7 @@ class MapViewModel @Inject constructor(
     }
 
     fun deleteList(listId: String) {
+        if (app.vela.google.GoogleAccounts.blocks(listId)) return // fork
         _state.update {
             it.copy(
                 lists = listStore.delete(listId),
@@ -6876,10 +6879,12 @@ class MapViewModel @Inject constructor(
     }
 
     fun addPlaceToList(listId: String, place: Place) {
+        if (app.vela.google.GoogleAccounts.blocks(listId)) return // fork
         _state.update { it.copy(lists = listStore.addPlace(listId, app.vela.core.model.ListPlace.of(place))) }
     }
 
     fun removePlaceFromList(listId: String, place: Place) {
+        if (app.vela.google.GoogleAccounts.removedFrom(listId, setOf(place.id))) return // fork
         val lists = listStore.removePlace(listId, place.id, place.featureId)
         _state.update { it.copy(lists = lists, results = refreshedOpenList(it, lists) ?: it.results) }
     }
@@ -6923,11 +6928,13 @@ class MapViewModel @Inject constructor(
     }
 
     fun removePlacesFromList(listId: String, ids: Set<String>) {
+        if (app.vela.google.GoogleAccounts.removedFrom(listId, ids)) return // fork
         val lists = listStore.removePlaces(listId, ids)
         _state.update { it.copy(lists = lists, results = refreshedOpenList(it, lists) ?: it.results) }
     }
 
     fun movePlacesToList(fromListId: String, ids: Set<String>, toListId: String) {
+        if (app.vela.google.GoogleAccounts.let { it.blocks(fromListId) || it.blocks(toListId) }) return // fork
         val lists = listStore.movePlaces(fromListId, ids, toListId)
         _state.update { it.copy(lists = lists, results = refreshedOpenList(it, lists) ?: it.results) }
         lists.firstOrNull { it.id == toListId }?.let { flashStatus(appContext.getString(R.string.bulk_moved, ids.size, it.name)) }
@@ -6942,6 +6949,7 @@ class MapViewModel @Inject constructor(
     fun moveSavedPlacesToList(ids: Set<String>, toListId: String) {
         val moving = _state.value.saved.filter { it.id in ids }
         if (moving.isEmpty() || _state.value.lists.none { it.id == toListId }) return
+        if (app.vela.google.GoogleAccounts.blocks(toListId)) return // fork
         // The place's own icon goes with it (the list copy has the same field).
         val lists = listStore.addPlaces(toListId, moving.map { app.vela.core.model.ListPlace.of(it.toPlace()).copy(icon = it.icon) })
         val saved = savedStore.removeAll(ids)
@@ -7103,6 +7111,19 @@ class MapViewModel @Inject constructor(
         app.vela.ui.ParkingActions.saveAt = ::saveParkingAt
         app.vela.ui.ParkingActions.arrivedByCar = { _state.value.travelMode == TravelMode.DRIVE }
         app.vela.ui.ParkingActions.parkedAt = { _state.value.parkedAtMillis }
+    }
+    // Fork: the Google account's labels and lists, kept among the lists (app.vela.google).
+    init {
+        app.vela.google.GoogleAccounts.attach(appContext, viewModelScope, listStore, shortcutStore, recentPlaceStore, recentStore) {
+            val lists = listStore.lists()
+            _state.update {
+                it.copy(
+                    lists = lists, results = refreshedOpenList(it, lists) ?: it.results,
+                    home = shortcutStore.get(ShortcutKind.HOME), work = shortcutStore.get(ShortcutKind.WORK),
+                    recents = recentStore.recent(), recentPlaces = recentPlaceStore.recent(),
+                )
+            }
+        }
     }
     init { app.vela.ui.SavedActions.rename = ::renamePlace; app.vela.ui.ShapeActions.delete = ::deleteOpenedShape; app.vela.ui.ShapeActions.edit = ::editOpenedShape; app.vela.ui.RouteActions.pinTrip = ::pinTripShortcut; app.vela.ui.RouteActions.modeKey = { app.vela.ui.TripShortcut.defaultIcon(_state.value.travelMode) }; app.vela.ui.RouteActions.camerasChanged = { cameraRoutePlan.chipTapped(app.vela.ui.FlockRouteAlert.on.value); if (_state.value.directionsOpen) route(_state.value.travelMode) }; app.vela.ui.RouteActions.bikeShareChanged = ::researchBikeShare; app.vela.ui.RouteActions.bikeDirections = ::bikeDirections; app.vela.ui.RouteActions.walkDirections = ::walkDirections; app.vela.ui.RouteActions.startTransit = ::startTransitNav
         // The camera chip's ask for this trip ends with the directions.
@@ -10263,6 +10284,16 @@ class MapViewModel @Inject constructor(
         app.vela.ui.DrivingMode.on.value = true
         app.vela.ui.FollowMe.on.value = true
         if (_state.value.myLocation != null) recenter()
+    }
+
+    /** Fork: driving mode from the app icon's menu. A drive under way is left as it is. */
+    fun openDriving() {
+        launchLink = true
+        val s = _state.value
+        if (s.navigating) return
+        if (s.directionsOpen) clearRoute()
+        if (s.results.isNotEmpty()) clearSearch()
+        enterDrivingMode()
     }
 
     /** The mode's X: back to the plain map. The next drive or mode starts with a fresh speeding hold. */

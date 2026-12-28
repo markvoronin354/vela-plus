@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 // Containers are set to blue tints too - otherwise Material's defaults leave
 // primaryContainer/secondaryContainer a stock purple, which made the map FABs and
 // selected chips read "weirdly purple" against the brand.
-private val LightColors = lightColorScheme(
+internal val LightColors = lightColorScheme(
     // Neutral near-whites like Google Maps (no teal cast): a full-white page is
     // harsh, and the container roles step down so bars/cards still read as layers.
     background = androidx.compose.ui.graphics.Color(0xFFF8F9FA),
@@ -45,7 +45,7 @@ private val LightColors = lightColorScheme(
     onTertiaryContainer = androidx.compose.ui.graphics.Color(0xFF2C1600),
 )
 
-private val DarkColors = darkColorScheme(
+internal val DarkColors = darkColorScheme(
     // Neutral near-black surfaces under the teal accent.
     background = androidx.compose.ui.graphics.Color(0xFF131314),
     surface = androidx.compose.ui.graphics.Color(0xFF131314),
@@ -76,10 +76,10 @@ private val DarkColors = darkColorScheme(
 // AMOLED: the dark scheme on TRUE BLACK surfaces (every lit pixel costs battery on OLED, and
 // pure black is its own look). Container roles step up in near-blacks so cards and the title bar
 // still read as layers; the thin borders on Settings cards carry the structure.
-private val AmoledColors = DarkColors.onTrueBlack()
+// (fork: each theme's own, Skin.black)
 
 /** A dark scheme on true black surfaces, its accents kept: Vela's own, or the wallpaper's. */
-private fun androidx.compose.material3.ColorScheme.onTrueBlack() = copy(
+internal fun androidx.compose.material3.ColorScheme.onTrueBlack() = copy(
     background = androidx.compose.ui.graphics.Color(0xFF000000),
     surface = androidx.compose.ui.graphics.Color(0xFF000000),
     surfaceDim = androidx.compose.ui.graphics.Color(0xFF000000),
@@ -109,8 +109,9 @@ fun VelaTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val skin = AppSkin.now // fork
     val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        dynamicColor && skin.wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val dyn = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             val saneBackground = if (darkTheme) dyn.background.luminance() < 0.4f else dyn.background.luminance() > 0.6f
             val scheme = if (saneBackground) dyn else if (darkTheme) DarkColors else LightColors
@@ -122,9 +123,9 @@ fun VelaTheme(
         // AMOLED is a flavor of DARK, so it must yield when something resolves the app to light -
         // the day/night-while-navigating override (issue #262) does exactly that, and without the
         // darkTheme guard a daylight drive got a black UI over a light map.
-        isAppInAmoled() && darkTheme -> AmoledColors
-        darkTheme -> DarkColors
-        else -> LightColors
+        isAppInAmoled() && darkTheme -> skin.black
+        darkTheme -> skin.dark
+        else -> skin.light
     }
     val family = app.vela.ui.AppFont.family.value
     val typography = androidx.compose.runtime.remember(family) { velaTypography(family) }
@@ -136,4 +137,4 @@ fun VelaTheme(
  *  button would come out teal. */
 @Composable
 fun wallpaperColorsInUse(): Boolean =
-    DynamicColor.on.value && MaterialTheme.colorScheme.primary.let { it != VelaTeal && it != VelaTealLight }
+    DynamicColor.on.value && AppSkin.now.wallpaper && MaterialTheme.colorScheme.primary.let { it != VelaTeal && it != VelaTealLight }

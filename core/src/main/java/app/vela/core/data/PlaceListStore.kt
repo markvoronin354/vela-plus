@@ -75,7 +75,15 @@ class PlaceListStore @Inject constructor(
             .getOrDefault(emptyList())
     }
 
-    private fun write(lists: List<PlaceList>): List<PlaceList> {
+    /** Runs on every write: the lists copied from a Google account are put back as the account has
+     *  them (fork, [app.vela.core.google.GoogleAccount.mergeInto]). */
+    @Volatile var guard: (List<PlaceList>) -> List<PlaceList> = { it }
+
+    /** Puts the lists through [guard] again, writing only when that changes them. */
+    fun refresh(): List<PlaceList> = lists().let { if (guard(it) == it) it else write(it) }
+
+    private fun write(wanted: List<PlaceList>): List<PlaceList> {
+        val lists = guard(wanted)
         val raw = json.encodeToString(lists)
         prefs.edit().putString(KEY, raw).apply()
         decoded = raw to lists

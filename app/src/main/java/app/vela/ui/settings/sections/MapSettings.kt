@@ -67,20 +67,15 @@ internal fun MapSettingsScreen(onBack: () -> Unit, homeSet: Boolean = false) {
             hint = stringResource(R.string.settings_topography_hint),
         )
         GroupDivider()
-        ToggleRow(
-            label = stringResource(R.string.settings_layers_button),
-            checked = app.vela.ui.LayersButton.on.value,
-            onCheckedChange = { app.vela.ui.LayersButton.set(context, it) },
-            hint = stringResource(R.string.settings_layers_button_hint),
+        ToggleRow( // fork
+            label = stringResource(R.string.settings_bottom_search),
+            checked = app.vela.ui.BottomSearch.on.value,
+            onCheckedChange = { app.vela.ui.BottomSearch.set(context, it) },
+            hint = stringResource(R.string.settings_bottom_search_hint),
         )
-        GroupDivider()
-        ToggleRow(
-            label = stringResource(R.string.settings_parking_button),
-            checked = app.vela.ui.ParkingButton.on.value,
-            onCheckedChange = { app.vela.ui.ParkingButton.set(context, it) },
-            hint = stringResource(R.string.settings_parking_button_hint),
-        )
-        GroupDivider()
+        }
+        app.vela.ui.MapButtonRows() // fork
+        SettingsGroup {
         AutoParkingRows()
         GroupDivider()
         ToggleRow(

@@ -107,7 +107,7 @@ private fun turnControl(
 }
 
 /** Which way turn [m]'s bubble reaches from its tail: away from the turn, or over it. */
-private fun sideOf(m: Maneuver): String = when (m.type) {
+internal fun sideOf(m: Maneuver): String = when (m.type) {
     ManeuverType.TURN_LEFT, ManeuverType.SLIGHT_LEFT, ManeuverType.SHARP_LEFT -> TurnCallout.RIGHT
     ManeuverType.TURN_RIGHT, ManeuverType.SLIGHT_RIGHT, ManeuverType.SHARP_RIGHT -> TurnCallout.LEFT
     else -> TurnCallout.CENTER

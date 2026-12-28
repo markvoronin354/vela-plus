@@ -17,6 +17,7 @@ object MapColors {
     const val MODERN = "modern"
     const val CLASSIC = "classic"
     const val CONTRAST = "contrast"
+    const val APPLE = "apple" // fork: comes with the app theme, not in the list
 
     /** The user's explicit pick, or "" when they never chose. */
     val picked = mutableStateOf("")
@@ -36,8 +37,9 @@ object MapColors {
     }
 
     /** The palette to draw with right now. */
-    fun current(): String = picked.value.ifBlank { remoteDefault.value }
+    fun current(): String = app.vela.ui.theme.AppSkin.now.mapPalette ?: picked.value.ifBlank { remoteDefault.value }
 
     fun classic(): Boolean = current() == CLASSIC
     fun contrast(): Boolean = current() == CONTRAST
+    fun apple(): Boolean = current() == APPLE
 }

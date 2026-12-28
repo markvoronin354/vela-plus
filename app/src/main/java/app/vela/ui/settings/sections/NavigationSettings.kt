@@ -86,6 +86,10 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
             )
         }
 
+        app.vela.ui.nav.NavPowerSettings() // fork
+        app.vela.ui.NavButtonRows() // fork
+        GroupDivider() // fork
+        app.vela.ui.ForkRow(app.vela.ui.ForkOptions.drivingShortcut, R.string.fork_driving_shortcut, R.string.fork_driving_shortcut_hint) { app.vela.ui.DrivingShortcut.sync(it) } // fork
         // Which route chooser Directions opens. The Google-style picker graduated from an
         // experiment to the default on 2026-09-18; the classic panel stays one toggle away.
         GroupDivider()

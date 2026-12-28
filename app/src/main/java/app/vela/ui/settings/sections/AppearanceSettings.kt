@@ -42,13 +42,13 @@ internal fun AppearanceSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     SettingsScaffold(stringResource(R.string.settings_appearance), onBack) { topRow ->
         Spacer(Modifier.height(4.dp))
+        app.vela.ui.theme.SkinPicker(topRow) // fork
+        Spacer(Modifier.height(8.dp))
         SettingsGroup {
         SelectableRow(
             label = stringResource(R.string.settings_follow_system),
             selected = AppTheme.mode.value == ThemeMode.SYSTEM,
             onClick = { AppTheme.set(context, ThemeMode.SYSTEM) },
-            // The top focusable row: Back routes its DOWN here, UP from here goes back to Back.
-            modifier = topRow,
         )
         GroupDivider()
         SelectableRow(
@@ -84,7 +84,7 @@ internal fun AppearanceSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
         // Material You (issue #15): tint the app's buttons, chips and accents from the
         // wallpaper palette. Android 12+ only - below S there is no dynamic palette, so
         // the row is not shown at all rather than shown dead.
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && app.vela.ui.theme.AppSkin.now.wallpaper) { // fork
             Spacer(Modifier.height(8.dp))
             SettingsGroup {
                 ToggleRow(
@@ -201,7 +201,7 @@ internal fun AppearanceSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
         // Map color sets: Modern = the Google-app-sampled palette (default), Classic = the
         // archived pre-sample look (white roads, yellow motorways, true greens). The fleet
         // default is remote-pushable via calibration.json; an explicit pick here wins.
-        SettingsGroup(title = stringResource(R.string.settings_map_colors)) {
+        if (app.vela.ui.theme.AppSkin.now.mapPalette == null) SettingsGroup(title = stringResource(R.string.settings_map_colors)) { // fork
             androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val palFocus = remember { List(3) { FocusRequester() } }
@@ -225,6 +225,11 @@ internal fun AppearanceSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
             }
         }
         Spacer(Modifier.height(8.dp))
+        SettingsGroup { // fork
+            app.vela.ui.ForkRow(app.vela.ui.ForkOptions.floating, R.string.fork_floating, R.string.fork_floating_hint)
+            app.vela.ui.ForkRow(app.vela.ui.ForkOptions.fastScreen, R.string.fork_fast_screen, R.string.fork_fast_screen_hint)
+        }
+        Spacer(Modifier.height(8.dp))
         // The locate and parking buttons' shape (issue #797): round, or square-cornered beside
         // Material You apps.
         SettingsGroup(title = stringResource(R.string.settings_map_buttons)) {
@@ -236,7 +241,7 @@ internal fun AppearanceSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
                         app.vela.ui.MapButtonShape.SQUARE to stringResource(R.string.settings_map_buttons_square),
                     ).forEachIndexed { i, (id, label) ->
                         FilterChip(
-                            selected = app.vela.ui.MapButtonShape.mode.value == id,
+                            selected = app.vela.ui.MapButtonShape.current() == id,
                             onClick = { app.vela.ui.MapButtonShape.set(context, id) },
                             label = { Text(label) },
                             shape = androidx.compose.foundation.shape.CircleShape,

@@ -122,6 +122,7 @@ fun SettingsScreen(vm: MapViewModel, navController: androidx.navigation.NavHostC
                         SettingsSection.PERFORMANCE -> PerformanceSettingsScreen(onBack = toHub)
                         SettingsSection.DIAGNOSTICS -> DiagnosticsSettingsScreen(vm, onBack = toHub, onCloseSettings = close)
                         SettingsSection.BACKUP -> BackupSettingsScreen(onBack = toHub)
+                        SettingsSection.GOOGLE_ACCOUNT -> app.vela.google.GoogleAccountSettingsScreen(onBack = toHub) // fork
                         SettingsSection.ABOUT -> AboutSettingsScreen(vm, onBack = toHub)
                     }
                 }

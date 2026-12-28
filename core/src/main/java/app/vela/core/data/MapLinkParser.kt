@@ -117,7 +117,7 @@ object MapLinkParser {
     fun isShareLink(raw: String): Boolean {
         val t = raw.trim()
         if (t.any { it.isWhitespace() }) return false
-        return "maps.app.goo.gl/" in t || "goo.gl/maps/" in t || "google.com/maps/placelists" in t || myMapId(t) != null
+        return "maps.app.goo.gl/" in t || "goo.gl/maps/" in t || "google.com/maps/placelists" in t || myMapId(t) != null || AppleMapsLink.isShort(t) // fork: Apple's
     }
 
     private val MY_MAP = Regex("""google\.[a-z.]+/maps/d/[^\s]*?[?&]mid=([A-Za-z0-9_.-]{10,})""")
@@ -131,7 +131,7 @@ object MapLinkParser {
     fun isMapsUrl(raw: String): Boolean {
         val t = raw.trim()
         if (t.any { it.isWhitespace() }) return false
-        return MAPS_URL.containsMatchIn(t)
+        return MAPS_URL.containsMatchIn(t) || AppleMapsLink.isLink(t) // fork: Apple's
     }
 
     private val MAPS_URL = Regex("""^(?:https?://)?(?:(?:www\.|maps\.)?google\.[a-z.]{2,6}/maps[/?]|maps\.google\.[a-z.]{2,6}/)""", RegexOption.IGNORE_CASE)
@@ -140,6 +140,7 @@ object MapLinkParser {
         val link = when {
             raw.startsWith("google.navigation:", ignoreCase = true) -> parseNavigation(raw)
             raw.startsWith("geo:", ignoreCase = true) -> parseGeo(raw)
+            AppleMapsLink.isLink(raw) -> AppleMapsLink.parse(raw) // fork
             "/maps" in raw || "maps.google" in raw || "maps.app.goo.gl" in raw -> parseStreetView(raw) ?: parseDirections(raw) ?: parseMaps(raw)
             else -> null
         }

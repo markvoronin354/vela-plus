@@ -43,6 +43,7 @@ internal fun BoxScope.ResumeNavCard(label: String, vm: MapViewModel) {
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
+            .padding(bottom = app.vela.ui.BottomSearch.cardLift()) // fork
             .padding(16.dp)
             .widthIn(max = RESUME_CARD_MAX_DP.dp)
             .fillMaxWidth()

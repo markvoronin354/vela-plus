@@ -65,7 +65,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Divider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -130,6 +129,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.offset
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.navigationBars
@@ -264,7 +264,7 @@ internal fun navLabelExcludeOf(maneuvers: List<app.vela.core.model.Maneuver>?, s
 
 /** The street a turn maneuver enters, named the way the bubble shows it, or null when the
  *  maneuver is not a turn or names no street. */
-private fun turnCalloutRoadOf(m: app.vela.core.model.Maneuver?): String? =
+internal fun turnCalloutRoadOf(m: app.vela.core.model.Maneuver?): String? =
     if (m == null || m.type !in TURN_CALLOUT_TYPES) null
     else m.road?.takeIf { it.isNotBlank() } ?: m.ref?.takeIf { it.isNotBlank() }
 private const val CHOOSER_BODY_MIN_DP = 120f
@@ -539,6 +539,7 @@ fun MapScreen(
     // the sheet reaches the corner) drops it, continuously as the sheet is dragged.
     val sheetEdge = remember { SheetEdge() }
     sheetEdge.screenH = screenHeightPx
+    app.vela.ui.BottomSearch.results.screenH = screenHeightPx // fork
     // Row-level Menu button target: the place id whose sheet should open onto its
     // Menu tab. Consumed once (a normal pick, a close or Back clears it) so reopening the
     // place later doesn't stick on Menu.
@@ -602,7 +603,7 @@ fun MapScreen(
     // The results sheet minimized to its short bottom bar — the chrome shows again then, but
     // lifted above the bar so the FAB / scale bar / Search this area never sit on top of it.
     val resultsMinimized = gates.resultsMinimized
-    val chromeLift = if (resultsMinimized) 76.dp else 0.dp
+    val chromeLift = (if (resultsMinimized) 76.dp else 0.dp) + app.vela.ui.BottomSearch.lift(state, searchOpen, landscapeChrome) // fork
     val metersPerPixelState = remember { mutableStateOf(0.0) }
     // Building-overlay debug badge: the last state VelaMapView's idle gate reported
     // ("none" / "hidden" / "drawing"). Only surfaced when the developer toggle is on.
@@ -1368,17 +1369,19 @@ fun MapScreen(
                             // slightly different shade). True black on AMOLED, like the
                             // settings pages and the recent rows painted on it.
                             Modifier.fillMaxSize().background(SheetPalette.bg(darkTheme, amoled))
-                        } else {
+                        } else if (app.vela.ui.BottomSearch.at(state, searchOpen)) Modifier.fillMaxSize() else { // fork
                             Modifier.fillMaxWidth()
                         },
                     ),
+                contentAlignment = if (app.vela.ui.BottomSearch.at(state, searchOpen)) Alignment.BottomCenter else Alignment.TopStart, // fork
             ) {
                 // Landscape: the open search page keeps clear of the camera cutout's strip, in line
                 // with the keyboard and the status bar, which the system already insets.
                 Column(
-                    Modifier.statusBarsPadding()
+                    with(app.vela.ui.BottomSearch) { Modifier.searchPlace(state, searchOpen, pickingResults, sheetEdge) } // fork
                         .then(if (searchOpen && landscapeChrome) Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start)) else Modifier)
                         .padding(12.dp),
+                    verticalArrangement = app.vela.ui.BottomSearch.arrangement(app.vela.ui.BottomSearch.at(state, searchOpen)), // fork
                 ) {
                     // Landscape bare-map chrome collapses to one line (bar | chips) below. NB the
                     // condition must NOT include !searchOpen: focusing the bar flips searchOpen,
@@ -1481,7 +1484,7 @@ fun MapScreen(
                             if (!searchOpen) {
                                 Spacer(Modifier.width(10.dp))
                                 CategoryChips(
-                                    onPick = vm::quickSearch,
+                                    state = state, vm = vm,
                                     modifier = Modifier.weight(1f),
                                 )
                             }
@@ -1493,6 +1496,7 @@ fun MapScreen(
                         !(landscapeChrome && state.selected != null && !searchOpen && !sheetEdge.below55.value) &&
                         // The results list does the same: pulled up, it ran over the bar.
                         !(landscapeChrome && resultsShown && !searchOpen) &&
+                        !(app.vela.ui.BottomSearch.on.value && resultsShown && !searchOpen && app.vela.ui.BottomSearch.results.above40.value) && // fork
                         !(state.directionsOpen && !searchOpen)
                     ) {
                         // The expanded-sheet hide is PORTRAIT-only AND measured (2026-07-23): a
@@ -1524,8 +1528,8 @@ fun MapScreen(
                         // chips, and only on the bare map (in landscape they already rendered
                         // beside the bar above).
                         !landscapeOneLine && state.selected == null && state.results.isEmpty() -> CategoryChips(
-                            onPick = vm::quickSearch,
-                            modifier = Modifier.padding(top = 8.dp),
+                            state = state, vm = vm,
+                            modifier = if (app.vela.ui.BottomSearch.at(state, searchOpen)) Modifier else Modifier.padding(top = 8.dp), // fork
                         )
                     }
 
@@ -1569,7 +1573,7 @@ fun MapScreen(
                 // camera) glides straight back into the follow.
                 // A second press while the overview shows goes back to the follow (issue #631: it
                 // re-ran the fit, which read as the map jerking and then settling again).
-                app.vela.ui.nav.NavFab(
+                if (app.vela.ui.ForkOptions.navOverview.on.value) app.vela.ui.nav.NavFab(
                     onClick = {
                         if (state.inNavOverview) { vm.recenterNav(); navRecenterTick++ }
                         else { vm.navOverview(); navOverviewTick++ }
@@ -1584,7 +1588,7 @@ fun MapScreen(
                 // (tap opens, second tap pauses, long press mutes).
                 if (navPauseInBar) {
                     // The glyph is the state; a tap opens the three voice choices (issue 735).
-                    app.vela.ui.nav.NavVoiceButton(muted = state.voiceMuted, onVoice = vm::setVoiceMode)
+                    if (app.vela.ui.ForkOptions.navSound.on.value) app.vela.ui.nav.NavVoiceButton(muted = state.voiceMuted, onVoice = vm::setVoiceMode) // fork: the if
                 } else {
                     app.vela.ui.nav.NavHoldControls(
                         paused = state.navPaused,
@@ -1593,7 +1597,7 @@ fun MapScreen(
                         onVoice = vm::setVoiceMode,
                     )
                 }
-                app.vela.ui.nav.NavFab(
+                if (app.vela.ui.ForkOptions.navSearch.on.value) app.vela.ui.nav.NavFab(
                     onClick = {
                         // Three things have to line up for this panel to appear, and when it does
                         // not the driver just sees a button that does nothing (user 2026-09-18).
@@ -1607,6 +1611,8 @@ fun MapScreen(
                     },
                     modifier = Modifier.dpadHighlight(CircleShape),
                 ) { Icon(Sym.Search, contentDescription = stringResource(R.string.place_search_along_route)) }
+                if (!state.replaying && app.vela.ui.ForkOptions.navReport.on.value) app.vela.reports.ReportNavButton() // fork
+                app.vela.ui.nav.NavSaverButton() // fork
             }
         }
 
@@ -2248,7 +2254,7 @@ fun MapScreen(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .navigationBarsPadding()
-                    .padding(end = 24.dp, bottom = chromeLift + 144.dp),
+                    .padding(end = 24.dp, bottom = chromeLift + MapStack.at(MapStack.Spot.ZOOM, state.parkingSpot != null)),
             ) {
                 Column(Modifier.width(40.dp)) {
                     Box(
@@ -2310,22 +2316,23 @@ fun MapScreen(
         if (fabChromeOk && (landscapeChrome || (state.selected == null && !resultsShown))) {
             // Stock M3 FAB, deliberately: a Google-style flat circle was tried (2026-07-08)
             // and reverted — every surface tone melted into the dark tiles.
-            FloatingActionButton(
+            if (app.vela.ui.ForkOptions.mapLocate.on.value) FloatingActionButton( // fork
                 onClick = onRecenter,
                 shape = mapButtonShape,
                 containerColor = mapButtonColor(darkTheme), contentColor = mapButtonInk(darkTheme),
-                elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(defaultElevation = 10.dp),
+                elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
                 modifier = Modifier
                     .dpadHighlight(mapButtonShape)
                     .align(Alignment.BottomEnd)
                     .navigationBarsPadding()
-                    .padding(16.dp)
-                    .padding(bottom = chromeLift),
+                    .padding(end = 20.dp, bottom = chromeLift + 16.dp)
+                    .size(48.dp), // fork: the other buttons' size
             ) {
                 LocateGlyph(darkTheme) // draws the ring itself
             }
             // The parking button, its menu and its history sheet (ParkingControl, below).
             ParkingControl(state, vm, darkTheme, chromeLift)
+            MapStackTop(state, vm, darkTheme, chromeLift) // fork: report and layers
             // (The live-traffic overlay toggle moved to Settings → Map — it's a
             // niche browse-only layer, and nav now shows per-segment route traffic,
             // so it no longer earns a spot on the map.)
@@ -2379,55 +2386,25 @@ fun MapScreen(
             if (fabChromeOk && !landscapeChrome && state.selected != null &&
                 state.pickOnMap == null && sheetEdge.below55.value
             ) {
-                FloatingActionButton(
+                LayersOverSheet(vm, darkTheme, sheetEdge) // fork
+                if (app.vela.ui.ForkOptions.mapLocate.on.value) FloatingActionButton(
                     onClick = onRecenter,
                     shape = mapButtonShape,
                     containerColor = mapButtonColor(darkTheme), contentColor = mapButtonInk(darkTheme),
-                elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(defaultElevation = 10.dp),
+                    elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
                     modifier = Modifier
                         .dpadHighlight(mapButtonShape)
                         .align(Alignment.TopEnd)
                         .offset {
                             androidx.compose.ui.unit.IntOffset(
-                                -16.dp.roundToPx(),
-                                sheetEdge.top.value - 72.dp.roundToPx(),
+                                -20.dp.roundToPx(),
+                                sheetEdge.top.value - (if (app.vela.ui.BottomSearch.active.value) 128.dp else 64.dp).roundToPx(), // fork
                             )
-                        },
+                        }
+                        .size(48.dp),
                 ) {
                     LocateGlyph(darkTheme)
                 }
-            }
-
-            // Layers/satellite toggle, top-right under the chips, or under the bar while the chips
-            // are hidden (TopButtons, issue #1141). Shown on the browse
-            // map AND while a place sheet is open, WHENEVER the button's corner actually clears the
-            // sheet (user 2026-07-20: never hide it just for orientation, only for overlap - the
-            // compass coexists the same way). The gate compares the sheet's MEASURED top edge
-            // against the button's bottom edge, so it's continuously right on any screen: phone
-            // portrait and tablets keep the button beside a minimized sheet, a phone-landscape PEEK
-            // (sheet reaches the corner) drops it, and the slim minimized bar brings it back.
-            // sheetTopPx == 0 = unmeasured (first frame) - treated as covered, no flash.
-            // Street View / pick-on-map keep a selected place with NO sheet composed, so the stale
-            // measurement must not show the button over the pano/picker - both are excluded. Street
-            // View opened from a link or a map tap has no selected place and is excluded too.
-            // Landscape short-circuits the vertical test: the sheet is the width-capped LEFT
-            // panel there, which never reaches the top-right corner whatever its detent.
-            sheetEdge.layersBottom = layersButtonClearPx()
-            val clearOfPlaceSheet = state.streetView == null && !state.streetViewLoading &&
-                (state.selected == null || state.pickOnMap == null && (landscapeChrome || sheetEdge.clearLayers.value))
-            // The expanded/results hides are portrait-only too: the landscape panel caps below
-            // the search bar and never reaches this corner at ANY detent.
-            // Not over the route chooser either (issue #405): the endpoints card owns that corner
-            // and a map-style button beside a route list is noise.
-            // Not in driving mode either (issue #727): the mode's X is the way back to this button.
-            if (app.vela.ui.LayersButton.on.value && !searchOpen && !state.directionsOpen && !state.areaPicking &&
-                !state.navigating && !state.replaying && !app.vela.ui.DrivingMode.on.value &&
-                (!resultsShown || landscapeChrome) &&
-                clearOfPlaceSheet
-            ) {
-                // The button and its tile panel (LayersPanel.kt); the gate above is the one thing
-                // MapScreen keeps.
-                LayersCorner(vm, darkTheme)
             }
 
         // Tap-through: the stop timeline for a route tapped on the departure board. It fills the
@@ -2490,7 +2467,7 @@ fun MapScreen(
                                 start = 12.dp, end = 12.dp,
                             )
                         } else {
-                            Modifier.statusBarsPadding().padding(top = 132.dp, start = 12.dp, end = 12.dp)
+                            Modifier.statusBarsPadding().padding(top = if (app.vela.ui.BottomSearch.active.value) 66.dp else 132.dp, start = 12.dp, end = 12.dp) // fork
                         },
                     ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -2755,15 +2732,15 @@ internal fun mapButtonColor(dark: Boolean) =
     // True black: the near-black the search bar and chips sit on, with the ring doing the work
     // of setting the button off (issue #769); the gray read as a different theme.
     else if (dark && isAppInAmoled()) MaterialTheme.colorScheme.surfaceContainerHigh
-    else if (dark) Color(0xFF3C4043) else Color.White // a gray lighter than the dark map: the fill is what sets the button off
+    else app.vela.ui.theme.AppSkin.now.button.of(dark) // a gray lighter than the dark map: the fill is what sets the button off
 
 /** The glyph on one of those buttons: white on the dark button (a dark gray on the white one in
  *  light theme), the container's own ink with wallpaper colors. [accent] is for a button that
  *  carries state, like a saved parking spot. */
 @Composable
-private fun mapButtonInk(dark: Boolean, accent: Color? = null) =
+internal fun mapButtonInk(dark: Boolean, accent: Color? = null) =
     if (app.vela.ui.theme.wallpaperColorsInUse()) MaterialTheme.colorScheme.onPrimaryContainer
-    else accent ?: if (dark) Color.White else Color(0xFF3C4043)
+    else accent ?: app.vela.ui.theme.AppSkin.now.buttonInk.of(dark)
 
 /** The locate button's shape (issue #797), read where `CircleShape` was: a getter for a getter, so
  *  `MapScreen` grows no bytecode (see the size notes). */
@@ -2775,11 +2752,11 @@ private val mapButtonShape: androidx.compose.ui.graphics.Shape get() = app.vela.
 private fun LocateGlyph(dark: Boolean) {
     val ring = mapButtonRing(dark)
     Box(
-        Modifier.size(56.dp).then(if (ring != null) Modifier.border(ring, mapButtonShape) else Modifier),
+        Modifier.size(48.dp).then(if (ring != null) Modifier.border(ring, mapButtonShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         // Blue, as the dot it sends you back to is: the one place on these buttons blue means "you".
-        Icon(Sym.MyLocation, contentDescription = stringResource(R.string.mapscreen_center_on_my_location), tint = if (app.vela.ui.theme.wallpaperColorsInUse()) androidx.compose.material3.LocalContentColor.current else if (dark) Color(0xFF8AB4F8) else Color(0xFF1A73E8))
+        Icon(Sym.MyLocation, contentDescription = stringResource(R.string.mapscreen_center_on_my_location), tint = if (app.vela.ui.theme.wallpaperColorsInUse()) androidx.compose.material3.LocalContentColor.current else app.vela.ui.theme.AppSkin.now.you.of(dark))
     }
 }
 
@@ -2788,7 +2765,7 @@ private fun LocateGlyph(dark: Boolean) {
 @Composable
 internal fun mapButtonRing(dark: Boolean): BorderStroke? =
     if (app.vela.ui.theme.wallpaperColorsInUse()) null
-    else BorderStroke(1.dp, if (dark) Color.White.copy(alpha = if (isAppInAmoled()) 0.22f else 0.14f) else Color(0xFFDADCE0))
+    else BorderStroke(1.dp, if (dark && isAppInAmoled()) Color.White.copy(alpha = 0.22f) else app.vela.ui.theme.AppSkin.now.buttonRing.of(dark))
 
 /** How many leading search results the map frames (the list holds the rest). */
 private const val SEARCH_FIT_LEAD = 12
@@ -2950,7 +2927,7 @@ private fun SearchResults(
     }
     // Sort: 0 = relevance (Google's order), 1 = rating, 2 = distance. Picked from a menu — a
     // cycling chip hid what the options even were (user 2026-07-10, same for price + rating).
-    var sortMode by remember { mutableStateOf(0) }
+    var sortMode by remember(listName) { mutableStateOf(app.vela.ui.ForkOptions.startSort(listName)) } // fork
     var sortMenu by remember { mutableStateOf(false) }
     var priceMenu by remember { mutableStateOf(false) }
     var ratingMenu by remember { mutableStateOf(false) }
@@ -2998,8 +2975,8 @@ private fun SearchResults(
     Card(
         // statusBarsPadding caps the sheet's growth below the status bar, so the handle pill
         // never slides under the clock / camera cutout when expanded (user 2026-07-09).
-        Modifier.statusBarsPadding().padding(top = 8.dp).coversMap().fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        Modifier.statusBarsPadding().padding(top = 8.dp).then(app.vela.ui.BottomSearch.results.report).then(with(app.vela.ui.Floating) { Modifier.floatingSheet() }).coversMap().fillMaxWidth(), // fork: report, floating
+        shape = app.vela.ui.Floating.shape(), // fork
         colors = CardDefaults.cardColors(containerColor = SheetPalette.bg(dark), contentColor = SheetPalette.ink(dark)),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
     ) {
@@ -3829,11 +3806,11 @@ private fun MapSurface(
         routePolyline = state.activeRoute?.let { it.drawPolyline ?: it.polyline }.let { p -> remember(p) { if (p == null) emptyList() else app.vela.core.nav.RouteSmoothing.roundBends(app.vela.core.nav.RouteSmoothing.removeZigzags(app.vela.core.nav.RouteSmoothing.straightenCircles(p))) } },
         // A PAUSED drive draws its line in slate (user 2026-09-21): the map should say the
         // guidance is on hold without reading the bar. Traffic spans keep their colors.
-        routeColor = if (state.navPaused) ROUTE_PAUSED_COLOR else routeTrafficColor(state.activeRoute),
+        routeColor = if (app.vela.ui.nav.NavSaver.showing) app.vela.ui.nav.NavSaverMap.ROUTE else if (state.navPaused) ROUTE_PAUSED_COLOR else routeTrafficColor(state.activeRoute), // fork
         routeDashed = state.travelMode == app.vela.core.model.TravelMode.WALK ||
             state.travelMode == app.vela.core.model.TravelMode.BICYCLE,
         // Paused: one color end to end, no traffic colors over the lavender.
-        routeTrafficSpans = if (state.navPaused) emptyList() else routeTrafficSpans(state.activeRoute),
+        routeTrafficSpans = if (state.navPaused || app.vela.ui.nav.NavSaver.showing) emptyList() else routeTrafficSpans(state.activeRoute),
         // The expanded transit row's legs (issue #233) while the chooser owns the map, and the
         // WHOLE guided itinerary during step-by-step transit nav (issue #232) — there the camera
         // frames the CURRENT leg and re-frames as Next/auto-advance moves through the trip.
@@ -3941,8 +3918,8 @@ private fun MapSurface(
         onUserPan = onUserPan,
         onScaleChanged = { metersPerPixelState.value = it },
         onOverlayState = onOverlayState,
-        darkTheme = mapDark,
-        amoled = mapAmoled,
+        darkTheme = mapDark || app.vela.ui.nav.NavSaver.showing, // fork
+        amoled = mapAmoled || app.vela.ui.nav.NavSaver.showing, // fork
         applyKeylessTheme = !hasMapTiler,
         // Off-nav: the whole-map raster when the user toggles it on. During nav we
         // DON'T wash the whole map — the user asked for traffic on "just the road
@@ -3957,9 +3934,9 @@ private fun MapSurface(
         // Off while a non-transit route is on screen (chooser or drive): in a big city the colored
         // rail lines buried the route, and their orange and red read as traffic (user 2026-10-02).
         transitLines = if (nonTransitRouteUp) emptyList() else state.transitLines,
-        satelliteOn = app.vela.ui.SatelliteLayer.on.value,
+        satelliteOn = app.vela.ui.SatelliteLayer.on.value && !app.vela.ui.nav.NavSaver.showing, // fork
         satDeep = state.satDeep,
-        topographyOn = app.vela.ui.Topography.on.value,
+        topographyOn = app.vela.ui.Topography.on.value && !app.vela.ui.nav.NavSaver.showing, // fork
         previewTarget = state.previewStepIndex?.let { state.activeRoute?.maneuvers?.getOrNull(it)?.location },
         navOverviewTick = navOverviewTick,
         navRecenterTick = navRecenterTick,
@@ -4074,7 +4051,8 @@ private fun MapSurface(
         onAddressLabelTap = vm::onAddressLabelTap,
         onViewport = vm::onViewport,
         dpadController = mapDpad,
-        modifier = Modifier.fillMaxSize(),
+        // fork: over the drive's cards and buttons on the power saving screen, which hides them.
+        modifier = Modifier.fillMaxSize().zIndex(if (app.vela.ui.nav.NavSaver.showing) 1f else 0f),
     )
 }
 
@@ -4618,8 +4596,24 @@ private fun OfflineQueryChip(state: MapUiState, vm: MapViewModel, searchOpen: Bo
     }
 }
 
+/** Fork: works out whether Home and Work show, so the row itself recomposes only when that changes. */
 @Composable
-private fun CategoryChips(onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun CategoryChips(state: MapUiState, vm: MapViewModel, modifier: Modifier = Modifier) = CategoryChipRow(
+    home = ShortcutChips.shows(state.home?.location, state.myLocation),
+    work = ShortcutChips.shows(state.work?.location, state.myLocation),
+    onShortcut = vm::openShortcut,
+    onPick = vm::quickSearch,
+    modifier = modifier,
+)
+
+@Composable
+private fun CategoryChipRow(
+    home: Boolean,
+    work: Boolean,
+    onShortcut: (ShortcutKind) -> Unit,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // Driving mode keeps the search bar alone at the top (issue #727). The row's place stays
     // taken, so the landscape bar keeps its half width. Nothing shows, so nothing is reported to
     // TopButtons and the compass sits under the bar.
@@ -4635,14 +4629,10 @@ private fun CategoryChips(onPick: (String) -> Unit, modifier: Modifier = Modifie
         app.vela.ui.CategoryChipsPref.Mode.BUTTON -> {
             var open by remember { mutableStateOf(false) }
             Box(modifier.then(rememberTopEdge(chips = true))) {
-                ElevatedAssistChip(
-                    onClick = { open = true },
-                    modifier = Modifier.dpadHighlight(RoundedCornerShape(8.dp)),
-                    label = { Text(stringResource(R.string.cat_menu)) },
-                    leadingIcon = { Icon(Sym.Category, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    shape = CircleShape,
-                )
+                MapChip(stringResource(R.string.cat_menu), Sym.Category) { open = true }
                 app.vela.ui.VelaMenu(expanded = open, onDismissRequest = { open = false }) {
+                    if (home) item(stringResource(R.string.shortcut_home), Sym.Home) { open = false; onShortcut(ShortcutKind.HOME) }
+                    if (work) item(stringResource(R.string.shortcut_work), Sym.Work) { open = false; onShortcut(ShortcutKind.WORK) }
                     categories.forEach { (labelRes, query, icon) ->
                         item(stringResource(labelRes), icon) { open = false; onPick(query) }
                     }
@@ -4686,24 +4676,14 @@ private fun CategoryChips(onPick: (String) -> Unit, modifier: Modifier = Modifie
         // Your lists used to lead this row as a round button. It moved into the search bar beside
         // the settings gear (issue #290): on the far left it competed with the quick-category
         // chips, which are a different kind of control, and the reach was awkward.
+        val toStart = Modifier.onFocusChanged { if (it.isFocused) scope.launch { scroll.animateScrollTo(0) } }
+        if (home) MapChip(stringResource(R.string.shortcut_home), Sym.Home, toStart) { onShortcut(ShortcutKind.HOME) }
+        if (work) MapChip(stringResource(R.string.shortcut_work), Sym.Work, if (home) Modifier else toStart) { onShortcut(ShortcutKind.WORK) }
         categories.forEachIndexed { i, (labelRes, query, icon) ->
-            ElevatedAssistChip(
-                onClick = { onPick(query) },
-                modifier = Modifier.dpadHighlight(RoundedCornerShape(8.dp)).then(
-                    if (i == 0) Modifier.onFocusChanged { if (it.isFocused) scope.launch { scroll.animateScrollTo(0) } } else Modifier,
-                ),
-                label = { Text(stringResource(labelRes)) },
-                leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                // Full pill, Google-style — the M3 default 8dp corners read dated on a map chip row.
-                shape = androidx.compose.foundation.shape.CircleShape,
-                // MONOCHROME glyphs (user 2026-07-06), SOFT ink (user 2026-07-11): the M3
-                // default tints the icon primary teal; full onSurface made the solid glyph
-                // read DARKER than the label. onSurfaceVariant matches the glyph weight to
-                // the text, like Google's rows.
-                colors = androidx.compose.material3.AssistChipDefaults.elevatedAssistChipColors(
-                    leadingIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            )
+            MapChip(
+                stringResource(labelRes), icon,
+                if (i == 0 && !home && !work) toStart else Modifier,
+            ) { onPick(query) }
         }
         // Every chip, hidden ones included, behind one More (issue #779).
         Box(Modifier.onFocusChanged { if (it.hasFocus) scope.launch { scroll.animateScrollTo(scroll.maxValue) } }) {
@@ -4841,7 +4821,8 @@ private fun SearchEntryContent(
     // history + list matches (issue #180) lead, instant and offline, then the network results.
     if (typedRows) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState(), reverseScrolling = app.vela.ui.BottomSearch.active.value).padding(vertical = 8.dp), // fork
+            verticalArrangement = app.vela.ui.BottomSearch.arrangement(app.vela.ui.BottomSearch.active.value), // fork
         ) {
             if (assigning != null) AssignBanner(assigning, onCancelAssign)
             if (pickingStop) PickStopBanner(onCancelPickStop)
@@ -4932,8 +4913,9 @@ private fun SearchEntryContent(
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(top = 8.dp),
+            .verticalScroll(rememberScrollState(), reverseScrolling = app.vela.ui.BottomSearch.active.value) // fork
+            .padding(vertical = 8.dp),
+        verticalArrangement = app.vela.ui.BottomSearch.arrangement(app.vela.ui.BottomSearch.active.value), // fork
     ) {
         if (assigning != null) AssignBanner(assigning, onCancelAssign)
         if (pickingStop) PickStopBanner(onCancelPickStop)
@@ -5551,7 +5533,7 @@ private fun SuggestionRow(
                 )
             }
         }
-        if (onFill != null) {
+        if (onFill != null && app.vela.ui.ForkOptions.fillArrows.on.value) { // fork: the switch
             app.vela.ui.place.HeaderCircleButton(
                 Sym.NorthWest,
                 stringResource(R.string.search_fill_cd),
@@ -6108,6 +6090,7 @@ private fun ListsSheet(
                         IconButton(onClick = { creating = true }, modifier = Modifier.focusRequester(listsAutoFocus).size(40.dp).dpadHighlight(CircleShape)) {
                             Icon(Sym.Add, contentDescription = stringResource(R.string.mapscreen_new_list), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
                         }
+                        app.vela.ui.SheetCloseButton(onDismiss) // fork
                     }
                 }
                 if (lists.isEmpty()) {
@@ -6335,6 +6318,7 @@ private fun ParkingHistorySheet(
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(onClick = onClearAll, modifier = Modifier.dpadHighlight(RoundedCornerShape(20.dp))) { Text(stringResource(R.string.parking_history_clear_all)) }
+                    app.vela.ui.SheetCloseButton(onDismiss) // fork
                 }
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(history, key = { it.savedAtMillis }) { entry ->
@@ -6563,13 +6547,13 @@ private fun BoxScope.ParkingControl(state: MapUiState, vm: MapViewModel, darkThe
             shape = mapButtonShape,
             // Same surface as the locate button, saved spot or not; the glyph carries the state.
             color = mapButtonColor(darkTheme),
-            contentColor = mapButtonInk(darkTheme, accent = if (parkingSet) Color(0xFF8AB4F8) else null),
+            contentColor = mapButtonInk(darkTheme, accent = if (parkingSet) app.vela.ui.theme.AppSkin.now.you.of(darkTheme) else null),
             border = mapButtonRing(darkTheme),
             shadowElevation = 6.dp,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(end = 20.dp, bottom = chromeLift + 92.dp)
+                .padding(end = 20.dp, bottom = chromeLift + MapStack.at(MapStack.Spot.PARKING, parkingSet))
                 .dpadHighlight(mapButtonShape),
         ) {
             Box(
@@ -7269,9 +7253,7 @@ internal class SheetEdge {
     }
     val above40 = mutableStateOf(true)      // top < 40% of the screen (it covers the search bar)
     val below55 = mutableStateOf(false)     // top > 55% (room for the recenter button above it)
-    val clearLayers = mutableStateOf(false) // top below the layers button
     var screenH = 0f
-    var layersBottom = 0f
 
     fun seen(y: Int) {
         if (!shown.value) shown.value = true
@@ -7282,10 +7264,8 @@ internal class SheetEdge {
         top.value = y
         val a = y < screenH * 0.40f
         val b = y > screenH * 0.55f
-        val c = y > layersBottom
         if (above40.value != a) above40.value = a
         if (below55.value != b) below55.value = b
-        if (clearLayers.value != c) clearLayers.value = c
     }
 }
 
@@ -7363,6 +7343,7 @@ private fun BoxScope.LocationTip(networkOff: Boolean, vm: MapViewModel) {
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
+            .padding(bottom = app.vela.ui.BottomSearch.cardLift()) // fork
             .padding(16.dp),
         pillLabel = if (networkOff) stringResource(R.string.mapscreen_location_tip_settings) else null,
         onPill = if (networkOff) {

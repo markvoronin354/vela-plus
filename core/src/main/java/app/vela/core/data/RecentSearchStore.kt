@@ -43,6 +43,13 @@ class RecentSearchStore @Inject constructor(
         prefs.edit().putString(KEY2, json.encodeToString(updated)).apply()
     }
 
+    /** Adds searches made elsewhere at their own times (fork: the Google account's history). */
+    fun merge(entries: List<RecentQuery>) {
+        if (entries.isEmpty()) return
+        val updated = (entries + recent()).sortedByDescending { it.at }.distinctBy { it.query.lowercase() }.take(MAX)
+        prefs.edit().putString(KEY2, json.encodeToString(updated)).apply()
+    }
+
     /** Remove one query (the X on its row). */
     fun remove(query: String) =
         prefs.edit().putString(KEY2, json.encodeToString(recent().filterNot { it.query.equals(query, ignoreCase = true) })).apply()
@@ -66,6 +73,6 @@ class RecentSearchStore @Inject constructor(
     private companion object {
         const val KEY = "queries" // legacy bare strings (kept in place for downgrades)
         const val KEY2 = "queries2" // timestamped entries
-        const val MAX = 8
+        const val MAX = 30 // fork: 8 upstream, too few for synced history
     }
 }

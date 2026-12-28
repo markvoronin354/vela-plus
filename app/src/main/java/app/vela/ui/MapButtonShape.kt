@@ -14,10 +14,13 @@ object MapButtonShape {
     const val ROUND = "round"
     const val SQUARE = "square"
 
-    val mode = mutableStateOf(ROUND)
+    /** The user's pick, or blank for the app theme's shape (fork). */
+    val mode = mutableStateOf("")
+
+    fun current(): String = mode.value.ifBlank { app.vela.ui.theme.AppSkin.now.buttonShape }
 
     fun init(context: Context) {
-        mode.value = prefs(context).getString(KEY, ROUND) ?: ROUND
+        mode.value = prefs(context).getString(KEY, "") ?: ""
     }
 
     fun set(context: Context, value: String) {
@@ -26,7 +29,7 @@ object MapButtonShape {
     }
 
     /** The shape to draw the button in and to ring it with. */
-    fun shape(): Shape = if (mode.value == SQUARE) RoundedCornerShape(16.dp) else CircleShape
+    fun shape(): Shape = if (current() == SQUARE) RoundedCornerShape(16.dp) else CircleShape
 
     private fun prefs(c: Context) = c.getSharedPreferences("vela_settings", Context.MODE_PRIVATE)
     private const val KEY = "map_button_shape"

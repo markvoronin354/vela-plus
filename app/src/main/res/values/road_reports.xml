@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the fork's road reports. English only, kept out of strings.xml so upstream's file
+     merges cleanly. Results get the report's name, whether they use it or not. -->
+<resources>
+    <string name="rep_title" translatable="false">Add a report</string>
+    <string name="rep_close" translatable="false">Close</string>
+    <string name="rep_undo" translatable="false">Undo</string>
+    <string name="rep_crash" translatable="false">Crash</string>
+    <string name="rep_police" translatable="false">Police</string>
+    <string name="rep_speed_trap" translatable="false">Speed trap</string>
+    <string name="rep_speed_camera" translatable="false">Mobile speed camera</string>
+    <string name="rep_slowdown" translatable="false">Slowdown</string>
+    <string name="rep_construction" translatable="false">Construction</string>
+    <string name="rep_lane_closure" translatable="false">Lane closure</string>
+    <string name="rep_stalled" translatable="false">Stalled vehicle</string>
+    <string name="rep_object" translatable="false">Object on road</string>
+    <string name="rep_sending_in" translatable="false">Reporting %1$s in %2$d…</string>
+    <string name="rep_sending" translatable="false">Reporting %1$s…</string>
+    <string name="rep_practicing_in" translatable="false">Practice: %1$s in %2$d…</string>
+    <string name="rep_practicing" translatable="false">Practice: %1$s…</string>
+    <string name="rep_accepted" translatable="false">%1$s reported</string>
+    <string name="rep_rehearsed" translatable="false">Practice worked. Nothing was sent.</string>
+    <string name="rep_unconfirmed" translatable="false">Sent, but Google hasn\'t confirmed it</string>
+    <string name="rep_unavailable" translatable="false">Google Maps isn\'t taking this report here</string>
+    <string name="rep_not_ready" translatable="false">Google Maps isn\'t ready. Nothing was sent.</string>
+    <string name="rep_no_location" translatable="false">No accurate location. Nothing was sent.</string>
+    <string name="rep_busy" translatable="false">Another report is being sent. This one wasn\'t.</string>
+    <string name="rep_failed" translatable="false">Couldn\'t send the report</string>
+    <string name="rep_no_answer" translatable="false">No answer from Google Maps. The report may not have been sent.</string>
+    <string name="rep_checking" translatable="false">Checking Google Maps…</string>
+    <string name="rep_ready" translatable="false">Ready to report</string>
+    <string name="rep_no_module" translatable="false">No answer. Check that Maps Adblock is installed and on for Google Maps.</string>
+    <string name="rep_refused" translatable="false">Maps Adblock doesn\'t recognize this app.</string>
+    <string name="rep_practice_note" translatable="false">Practice mode is on, so nothing will be sent.</string>
+    <string name="rep_settings" translatable="false">Road reports</string>
+    <string name="rep_practice" translatable="false">Practice mode</string>
+    <string name="rep_practice_hint" translatable="false">Goes through every step of a report but sends nothing. Turn it off to report for real.</string>
+    <string name="rep_check" translatable="false">Check</string>
+    <string name="rep_how" translatable="false">Reports go through the Google Maps app on this phone and its account, using the Maps Adblock module. They are sent from your real location.</string>
+    <string name="rep_unsupported" translatable="false">Road reports need Android 14 and the Google Maps app.</string>
+</resources>

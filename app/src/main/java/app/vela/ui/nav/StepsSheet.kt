@@ -267,6 +267,7 @@ fun StepsSheet(
     }
     Card(
         modifier
+            .then(with(app.vela.ui.Floating) { Modifier.floatingSheet() }) // fork
             .coversMap() // docs/dpad.md, map keys
             .fillMaxWidth()
             .onSizeChanged { sheetHeightPx = it.height }
@@ -281,7 +282,7 @@ fun StepsSheet(
                     settle = settleDrag,
                 )
             },
-        shape = if (header != null) navBarShape() else RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        shape = if (header != null) navBarShape() else app.vela.ui.Floating.shape(), // fork
         border = if (amoled) BorderStroke(1.dp, SheetPalette.BorderAmoled) else null,
         elevation = if (header != null) CardDefaults.cardElevation(defaultElevation = 6.dp) else CardDefaults.cardElevation(defaultElevation = 4.dp),
         colors = CardDefaults.cardColors(containerColor = if (header != null) navBarLook().bg else SheetPalette.bg(dark, amoled), contentColor = ink),

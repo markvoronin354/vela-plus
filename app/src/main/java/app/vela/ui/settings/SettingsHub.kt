@@ -95,6 +95,7 @@ internal fun SettingsHub(
             SettingsSection.DIAGNOSTICS to stringResource(R.string.settings_diagnostics),
             SettingsSection.BACKUP to stringResource(R.string.settings_backup_title),
             SettingsSection.ABOUT to stringResource(R.string.settings_about),
+            SettingsSection.GOOGLE_ACCOUNT to stringResource(R.string.gacct_title), // fork
         )
         if (searchQuery.isNotBlank()) {
             val matches = settingsSearchIndex(app.vela.car.CarReadiness.enabled)
@@ -140,6 +141,14 @@ internal fun SettingsHub(
             if (section == returnTo && LocalSettingsPageActive.current) m = m.dpadAutoFocus(returnFocus)
             return m
         }
+        // Fork: the signed-in Google account (app.vela.google).
+        HubRow(
+            icon = SymOutlined.Star,
+            title = stringResource(R.string.gacct_title),
+            subtitle = stringResource(R.string.gacct_hub_sub),
+            modifier = rowModifier(SettingsSection.GOOGLE_ACCOUNT, first = true),
+            onClick = { onOpen(SettingsSection.GOOGLE_ACCOUNT, null) },
+        )
         HubRow(
             icon = SymOutlined.Palette,
             title = stringResource(R.string.settings_appearance),
@@ -336,7 +345,9 @@ private val SEARCH_INDEX: List<Pair<Int, SettingsSection>> = listOf(
     R.string.settings_live_traffic to SettingsSection.MAP,
     R.string.settings_transit_layer to SettingsSection.MAP,
     R.string.settings_topography to SettingsSection.MAP,
-    R.string.settings_layers_button to SettingsSection.MAP,
+    R.string.fork_map_buttons to SettingsSection.MAP, // fork
+    R.string.map_layers to SettingsSection.MAP, // fork
+    R.string.fork_map_locate to SettingsSection.MAP, // fork
     R.string.settings_transit_lines_metro to SettingsSection.MAP,
     R.string.settings_transit_lines_trains to SettingsSection.MAP,
     R.string.settings_parking_button to SettingsSection.MAP,
@@ -396,6 +407,14 @@ private val SEARCH_INDEX: List<Pair<Int, SettingsSection>> = listOf(
     R.string.settings_keep_screen_on to SettingsSection.NAVIGATION,
     R.string.settings_lock_screen_nav to SettingsSection.NAVIGATION,
     R.string.settings_wake_for_turns to SettingsSection.NAVIGATION,
+    R.string.saver_title to SettingsSection.NAVIGATION, // fork
+    R.string.saver_rate to SettingsSection.NAVIGATION, // fork
+    R.string.fork_nav_buttons to SettingsSection.NAVIGATION, // fork
+    R.string.fork_driving_shortcut to SettingsSection.NAVIGATION, // fork
+    R.string.fork_sort_nearest to SettingsSection.SEARCH, // fork
+    R.string.fork_fill_arrows to SettingsSection.SEARCH, // fork
+    R.string.fork_floating to SettingsSection.APPEARANCE, // fork
+    R.string.fork_fast_screen to SettingsSection.APPEARANCE, // fork
     R.string.settings_route_picker to SettingsSection.NAVIGATION,
     R.string.settings_toll_option to SettingsSection.NAVIGATION,
     R.string.settings_toll_warning to SettingsSection.NAVIGATION,
@@ -441,6 +460,9 @@ private val SEARCH_INDEX: List<Pair<Int, SettingsSection>> = listOf(
     R.string.settings_trip_auto_clear to SettingsSection.DIAGNOSTICS,
     R.string.settings_sim_location to SettingsSection.DIAGNOSTICS,
     R.string.settings_parking_history to SettingsSection.SAVED_PLACES,
+    R.string.gacct_title to SettingsSection.GOOGLE_ACCOUNT, // fork
+    R.string.gacct_auto to SettingsSection.GOOGLE_ACCOUNT, // fork
+    R.string.rep_practice to SettingsSection.GOOGLE_ACCOUNT, // fork
     R.string.settings_saved_routes to SettingsSection.SAVED_PLACES,
     R.string.settings_backup_title to SettingsSection.BACKUP,
     // Voice

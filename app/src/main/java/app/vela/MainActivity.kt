@@ -108,6 +108,9 @@ class MainActivity : ComponentActivity() {
             this, screenOn, android.content.IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) },
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
         )
+        app.vela.reports.Reports.init(this) // fork
+        app.vela.ui.nav.NavSaver.host(this, vm.state) // fork
+        app.vela.google.GoogleAccounts.host(this, vm.state.map { it.navigating }.distinctUntilChanged()) // fork
         handleIntent(intent)
         app.vela.diag.DevCommands.attach(this, vm) // the adb developer commands act on this map
         // After the intent, before the map exists: a link keeps the camera, anything else opens
@@ -142,6 +145,8 @@ class MainActivity : ComponentActivity() {
             ) {
                 VelaTheme(darkTheme = dark) {
                     VelaRoot(vm = vm)
+                    app.vela.google.GoogleLabelDialog() // fork
+                    app.vela.reports.ReportOverlay() // fork
                 }
             }
         }
@@ -170,6 +175,7 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         // Any key but volume ends a turn wake's glance screen, as a touch does.
         if (event.action == android.view.KeyEvent.ACTION_DOWN && !event.isVolumeKey()) {
+            app.vela.ui.nav.NavSaver.end() // fork
             val s = vm.state.value
             app.vela.ui.LockScreenNav.userActive(this, s.navigating && !s.navPaused)
         }
@@ -211,6 +217,7 @@ class MainActivity : ComponentActivity() {
         override fun onReceive(context: Context, intent: Intent) {
             val on = intent.action != Intent.ACTION_SCREEN_OFF
             app.vela.ui.AppVisibility.screenOn.value = on
+            if (!on) app.vela.ui.nav.NavSaver.open() // fork: off and on again shows the black screen
             if (!on) return
             val s = vm.state.value
             app.vela.ui.LockScreenNav.userActive(this@MainActivity, s.navigating && !s.navPaused, screenOn = true)
@@ -219,6 +226,7 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+            app.vela.ui.nav.NavSaver.touched() // fork
             val s = vm.state.value
             app.vela.ui.LockScreenNav.userActive(this, s.navigating && !s.navPaused)
         }
@@ -300,6 +308,7 @@ class MainActivity : ComponentActivity() {
             app.vela.ui.CarAllTime.ACTION -> app.vela.ui.CarAllTime.asked.value = true
             // A trip pinned to the home screen from the route picker (issue #675).
             app.vela.ui.TripShortcut.ACTION -> app.vela.ui.TripShortcut.read(intent)?.let { (points, mode) -> vm.openTripShortcut(points, mode) }
+            app.vela.ui.DrivingShortcut.ACTION -> vm.openDriving() // fork
             Intent.ACTION_VIEW -> {
                 val data = intent.data?.toString() ?: return
                 // A My Maps custom map link imports like a shared list (issue #669), and a short

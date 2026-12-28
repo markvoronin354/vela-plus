@@ -207,8 +207,8 @@ fun GoogleStyleDirectionsPanel(
     }
 
     Card(
-        modifier.coversMap().fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        modifier.then(with(app.vela.ui.Floating) { Modifier.floatingSheet() }).coversMap().fillMaxWidth(), // fork: floating
+        shape = app.vela.ui.Floating.shape(), // fork
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         colors = CardDefaults.cardColors(containerColor = SheetPalette.bg(dark), contentColor = ink),
     ) {

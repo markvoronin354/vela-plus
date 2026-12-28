@@ -107,7 +107,7 @@ private fun BoxScope.StreetViewThumb(state: MapUiState, vm: MapViewModel, sheetT
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                 .padding(start = panel + 12.dp, bottom = 44.dp) // clear of the map credit
             else Modifier.align(Alignment.TopStart).padding(start = 12.dp)
-                .offset { IntOffset(0, sheetTop.value - 64.dp.roundToPx() - 12.dp.roundToPx()) }
+                .offset { IntOffset(0, sheetTop.value - 64.dp.roundToPx() - (if (app.vela.ui.BottomSearch.active.value) 76.dp else 12.dp).roundToPx()) }
             )
             .size(width = 96.dp, height = 64.dp)
             .dpadHighlight(shape)
@@ -116,8 +116,8 @@ private fun BoxScope.StreetViewThumb(state: MapUiState, vm: MapViewModel, sheetT
         // The tile under the picture, and the 360 button with none: Google's gray in Vela's own
         // themes, the wallpaper's secondary container with its colors on.
         val material = app.vela.ui.theme.wallpaperColorsInUse()
-        val tile = if (material) MaterialTheme.colorScheme.secondaryContainer else Color(0xFF3C4043)
-        val tileInk = if (material) MaterialTheme.colorScheme.onSecondaryContainer else Color.White
+        val tile = if (material) MaterialTheme.colorScheme.secondaryContainer else app.vela.ui.theme.AppSkin.now.button.night
+        val tileInk = if (material) MaterialTheme.colorScheme.onSecondaryContainer else app.vela.ui.theme.AppSkin.now.buttonInk.night
         Box(Modifier.clip(shape).background(tile)) {
             if (url != null && !failed) {
                 coil.compose.AsyncImage(

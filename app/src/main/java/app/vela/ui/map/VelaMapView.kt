@@ -1075,7 +1075,7 @@ fun VelaMapView(
         // put the compass exactly behind the bar. With the layers button on, the compass drops
         // below the button's touch target, not just its circle; landscape (chips beside the bar)
         // takes a shorter step, or the compass met the parking/locate FABs on a ~390dp-tall phone.
-        else -> TopButtons.topPx(density, statusBarTopPx) + TopButtons.compassStepPx(density, landscapeNow)
+        else -> TopButtons.topPx(density, statusBarTopPx)
     }
     // The nav FAB stack (overview, mute, search, and re-center when detached) grows UP the right
     // edge from the bottom bar. Portrait it never gets near the compass; a landscape phone is only
@@ -1093,7 +1093,7 @@ fun VelaMapView(
         (app.vela.ui.PreferButtons.on.value || dpadNow) &&
         with(density) {
             val zoomTop = mapHeightPx.intValue - WindowInsets.navigationBars.getBottom(density) -
-                (ZOOM_PILL_BOTTOM_DP + RESULTS_BAR_LIFT_DP + ZOOM_PILL_HEIGHT_DP).roundToPx()
+                (MapStack.at(MapStack.Spot.ZOOM, parked = true) + (if (app.vela.ui.BottomSearch.on.value) 140.dp else RESULTS_BAR_LIFT_DP) + ZOOM_PILL_HEIGHT_DP).roundToPx()
             compassTopPx + (48.dp + 8.dp).roundToPx() > zoomTop
         }
     // The map runs under a navigation bar on the side (landscape on Android 8 head units, #953),
@@ -2114,14 +2114,14 @@ fun VelaMapView(
         // style and re-runs this effect; reading classic() here picks up the new palette.
         val classic = app.vela.ui.MapColors.classic()
         val contrast = app.vela.ui.MapColors.contrast()
-        val fill = when {
+        val fill = SkinMap.building(darkTheme) ?: when { // fork
             classic && darkTheme -> "#383d45" // == applyClassicDark building
             classic -> "#dde1e7"              // == applyClassicLight building
             contrast && darkTheme -> CONTRAST_DARK.building
             darkTheme -> MODERN_DARK.building
             else -> "#e2e3e9"                 // == applyLight building
         }
-        val line = when {
+        val line = SkinMap.buildingLine(darkTheme) ?: when { // fork
             classic && darkTheme -> "#464c56"
             contrast && darkTheme -> CONTRAST_DARK.buildingLine
             darkTheme -> MODERN_DARK.buildingLine
@@ -2549,7 +2549,7 @@ fun VelaMapView(
                             ),
                         ),
                         PropertyFactory.circleStrokeWidth(1.2f),
-                        PropertyFactory.circleStrokeColor(if (darkTheme) "#162640" else "#f8f7f7"),
+                        PropertyFactory.circleStrokeColor(SkinMap.land(darkTheme) ?: if (darkTheme) "#162640" else "#f8f7f7"),
                         PropertyFactory.circleOpacity(
                             Expression.step(
                                 Expression.zoom(),
@@ -5630,7 +5630,7 @@ fun VelaMapView(
         // reached the map as a gesture, which dropped the follow camera, so the restored app
         // came back detached and needed a Re-center every time (user report).
         val pipNow = app.vela.ui.PipMode.active.value
-        map.uiSettings.isCompassEnabled = !pipNow
+        map.uiSettings.isCompassEnabled = !pipNow && !app.vela.ui.nav.NavSaver.showing
         map.uiSettings.setAllGesturesEnabled(!pipNow)
         // ("All" turns tilt and rotation back on, and this block runs on every update: the
         // settings come last.)
@@ -5932,7 +5932,7 @@ fun VelaMapView(
         // The offline basemap rides the key: entering or leaving an installed region reloads the
         // style with its tile source pointed at the local archive (or back at OpenFreeMap), and so
         // does the streamed map going offline (fonts and sprite from files, SPEC 7.5).
-        val styleKey = "$styleUri|dark=$darkTheme|amoled=$amoled|pal=${app.vela.ui.MapColors.current()}|sat=$satelliteOn|hn=${app.vela.ui.HouseNumbers.level.value}|names=${app.vela.ui.MapNames.mode.value}|base=${basemapArchive ?: ""}"
+        val styleKey = "$styleUri|dark=$darkTheme|amoled=$amoled|pal=${app.vela.ui.MapColors.current()}|sat=$satelliteOn|hn=${app.vela.ui.HouseNumbers.level.value}|names=${app.vela.ui.MapNames.mode.value}|base=${basemapArchive ?: ""}|saver=${app.vela.ui.nav.NavSaver.showing}"
         if (appliedStyleKey != styleKey) {
             appliedStyleKey = styleKey
             // An installed offline basemap, or the streamed map held offline, wins over every style
@@ -6494,6 +6494,7 @@ fun VelaMapView(
             val classic = app.vela.ui.MapColors.classic()
             val land = when {
                 amoled || satelliteOn -> 0xFF000000
+                app.vela.ui.MapColors.apple() -> android.graphics.Color.parseColor(SkinMap.land(darkTheme)).toLong() and 0xFFFFFFFFL // fork
                 darkTheme -> if (classic) 0xFF2B2F36 else if (app.vela.ui.MapColors.contrast()) 0xFF293A4C else 0xFF162640
                 else -> if (classic) 0xFFF2F1EE else 0xFFF8F7F7
             }
@@ -6503,8 +6504,9 @@ fun VelaMapView(
     // A new navigation icon replaces the symbol's image on the loaded style. The picker changes it
     // mid-drive, where a style reload blanked the map and rebuilt every layer.
     val puckImgKey = app.vela.ui.PuckStyle.key()
-    LaunchedEffect(puckImgKey) { styleRef?.let { st -> runCatching { st.addImage(NAV_PUCK_IMG, navPuckBitmap()) } } }
-    val puckMesh = if (puckOverlayOn.value) remember(app.vela.ui.PuckStyle.key()) {
+    LaunchedEffect(puckImgKey) { styleRef?.let { st -> runCatching { st.addImage(NAV_PUCK_IMG, app.vela.ui.nav.NavSaverMap.puck()) } } }
+    app.vela.ui.nav.NavSaverMap.Apply(styleRef) // fork
+    val puckMesh = if (puckOverlayOn.value && !app.vela.ui.nav.NavSaver.showing) remember(app.vela.ui.PuckStyle.key()) {
         PuckModels.forShape(app.vela.ui.PuckStyle.shape.value, app.vela.ui.PuckStyle.carColor.value)
     } else null
     if (puckOverlayOn.value && puckMesh != null) {
@@ -6525,7 +6527,7 @@ fun VelaMapView(
         }
     } else if (puckOverlayOn.value) {
         val puckKey = app.vela.ui.PuckStyle.key()
-        val puckImg = remember(puckKey) { navPuckBitmap().asImageBitmap() }
+        val puckImg = remember(puckKey, app.vela.ui.nav.NavSaver.showing) { app.vela.ui.nav.NavSaverMap.puck().asImageBitmap() }
         val sizePx = puckImg.width
         androidx.compose.foundation.Image(
             bitmap = puckImg,
@@ -6695,7 +6697,7 @@ private fun ensureLayers(style: Style, painted: Boolean) {
     }
 
     if (style.getImage(ME_ARROW_IMG) == null) style.addImage(ME_ARROW_IMG, arrowBitmap())
-    if (style.getImage(NAV_PUCK_IMG) == null) style.addImage(NAV_PUCK_IMG, navPuckBitmap())
+    if (style.getImage(NAV_PUCK_IMG) == null) style.addImage(NAV_PUCK_IMG, app.vela.ui.nav.NavSaverMap.puck())
 
     // Terrain relief — only over the OpenMapTiles basemap (the keyless path).
     if (basemapSrc(style) != null) ensureHillshade(style)
@@ -10047,7 +10049,7 @@ private fun applyVelaLayerColors(style: StyleLayers, dark: Boolean, amoled: Bool
             PropertyFactory.textHaloColor(if (amoled) "#000000" else if (dark) "#11161C" else "#FFFFFF"),
         )
         (l as? CircleLayer)?.setProperties(
-            PropertyFactory.circleStrokeColor(if (amoled) "#000000" else if (dark) "#162640" else "#f8f7f7"),
+            PropertyFactory.circleStrokeColor(if (amoled) "#000000" else SkinMap.land(dark) ?: if (dark) "#162640" else "#f8f7f7"),
         )
     }
     // Canonical GTFS stop names take the TRANSIT category color per theme - blue in light,
@@ -10068,7 +10070,7 @@ private fun applyVelaLayerColors(style: StyleLayers, dark: Boolean, amoled: Bool
     )
     // The mini-dot tier wears a land-colored ring so dots read as crisp beads per theme.
     (style.getLayer(AMBIENT_DOT_LAYER) as? CircleLayer)?.setProperties(
-        PropertyFactory.circleStrokeColor(if (dark) "#162640" else "#f8f7f7"),
+        PropertyFactory.circleStrokeColor(SkinMap.land(dark) ?: if (dark) "#162640" else "#f8f7f7"),
     )
 }
 
@@ -10092,8 +10094,10 @@ internal fun applyMapTheme(style: StyleLayers, dark: Boolean, amoled: Boolean = 
     // Google-app pixel-sampled palette, "classic" the archived pre-sample look (SPEC 6.2md).
     val classic = app.vela.ui.MapColors.classic()
     val contrast = app.vela.ui.MapColors.contrast()
+    val apple = app.vela.ui.MapColors.apple()
     when {
         amoled -> applyAmoled(style)
+        apple -> if (dark) applyDark(style, APPLE_DARK) else applyAppleLight(style) // fork
         dark && classic -> applyClassicDark(style)
         dark && contrast -> applyDark(style, CONTRAST_DARK)
         dark -> applyDark(style)
@@ -10102,7 +10106,7 @@ internal fun applyMapTheme(style: StyleLayers, dark: Boolean, amoled: Boolean = 
     }
     applyWaterLabels(style, dark || amoled)
     widenStreets(style)
-    if (!classic && !contrast && !amoled) applyRoadEdges(style, dark)
+    if (!classic && !contrast && !apple && !amoled) applyRoadEdges(style, dark)
     // Country and city names in the reader's language (issue #598). Here rather than in the four
     // palette functions: the text does not change with the colors, and a language change recreates
     // the activity, which reloads the style and runs this again.
@@ -10869,11 +10873,10 @@ private fun puckSnapTolerance(drive: Boolean, speedMps: Double, accuracyM: Float
  *  within a second (issue #745). */
 private const val PUCK_LEAVE_NOW_M = 12.0
 
-/** How far the center of every map button sits from the screen's end: a 56 dp button at 16 dp. */
+/** How far the center of every map button sits from the screen's end: a 48 dp button at 20 dp. */
 private val MAP_BUTTON_CENTER_DP = 44.dp
-/** MapScreen's zoom buttons: `chromeLift + 144.dp` over the bottom, 81 dp tall, and its
- *  `chromeLift` while results are minimized. Keep these in step with it. */
-private val ZOOM_PILL_BOTTOM_DP = 144.dp
+/** MapScreen's zoom buttons, 81 dp tall on top of [MapStack], and its `chromeLift` while
+ *  results are minimized. Keep these in step with it. */
 private val ZOOM_PILL_HEIGHT_DP = 81.dp
 private val RESULTS_BAR_LIFT_DP = 76.dp
 /** How far in the browse compass moves to stand beside the zoom buttons: their column (56 dp

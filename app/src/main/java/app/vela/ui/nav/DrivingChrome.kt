@@ -152,7 +152,8 @@ internal fun BoxScope.DrivingChrome(state: MapUiState, vm: MapViewModel) {
                 val inset = ViewCompat.getRootWindowInsets(rootView)?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
                 DrivingBar.heightPx.intValue = (it.size.height - inset).coerceAtLeast(1)
                 DrivingBar.rightPx.intValue = it.boundsInWindow().right.roundToInt()
-            },
+            }
+            .then(with(app.vela.ui.Floating) { Modifier.floatingSheet() }), // fork
     ) {
         Row(
             Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 10.dp),
@@ -193,6 +194,7 @@ internal fun BoxScope.DrivingChrome(state: MapUiState, vm: MapViewModel) {
             Icon(Sym.MyLocation, contentDescription = stringResource(R.string.mapscreen_center_on_my_location))
         }
         NavVoiceButton(muted = state.voiceMuted, onVoice = vm::setVoiceMode)
+        if (app.vela.ui.ForkOptions.navReport.on.value) app.vela.reports.ReportNavButton() // fork
     }
 
     // The map credit, which the browse map's button block draws and which yields to this chrome:

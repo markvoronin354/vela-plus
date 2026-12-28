@@ -47,6 +47,9 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import app.vela.ui.dpadHighlight
 import app.vela.ui.map.coversMap
+import app.vela.ui.map.mapButtonColor
+import app.vela.ui.map.mapButtonInk
+import app.vela.ui.map.mapButtonRing
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -115,23 +118,18 @@ fun SearchBar(
             if (inputMode.inputMode == InputMode.Keyboard) keyboard?.hide() else keyboard?.show()
         }
     }
-    // Match the darker tone of the category chips (elevated chips sit on
-    // surfaceContainerLow; the default Card uses the lightest surface) so the
-    // search box and the chips read as one set.
+    // Fork: the round map buttons' fill, ring, shadow and ink, which the chips (MapChip) wear too.
     // D-pad: the "arm the field" clickable goes on the TEXT REGION only (below), NOT the
     // whole Card — a card-level clickable made the entire bar ONE focus stop and swallowed
     // the Settings gear inside it (the gear became unreachable by D-pad; measured on-device).
-    // Light theme: a WHITE bar with a real shadow and a hairline border, the way Google's sits
-    // on its near-white map. surfaceContainerLow on the light land color was almost the same
-    // tone as the map, so the bar dissolved into it (issue #351). Dark keeps the flat tone: a
-    // shadow reads as a smear on a dark map.
     val dark = app.vela.ui.theme.isAppInDarkTheme()
+    val ink = mapButtonInk(dark)
     Card(
         modifier.coversMap(withOthersOnly = true).fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = if (dark) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (dark) 0.dp else 6.dp),
-        border = if (dark) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        colors = CardDefaults.cardColors(containerColor = mapButtonColor(dark), contentColor = ink),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        border = mapButtonRing(dark),
     ) {
         Row(
             Modifier.fillMaxWidth().height(SEARCH_BAR_HEIGHT).padding(horizontal = 6.dp),
@@ -144,7 +142,7 @@ fun SearchBar(
                     Icon(
                         Sym.ArrowBack,
                         contentDescription = stringResource(R.string.search_close_cd),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = ink,
                     )
                 }
             } else {
@@ -152,7 +150,7 @@ fun SearchBar(
                     Sym.Search,
                     contentDescription = null,
                     modifier = Modifier.padding(start = 6.dp, end = 4.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = ink,
                 )
             }
             // Placeholder and input share one centered Box so they line up exactly.
@@ -189,7 +187,7 @@ fun SearchBar(
                     Text(
                         stringResource(R.string.search_placeholder),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = ink.copy(alpha = 0.75f),
                     )
                 }
                 // The TEXT stays controlled by [query] (the shown value is always the caller's;
@@ -217,10 +215,10 @@ fun SearchBar(
                     // enabled flag flips), so arming focuses it cleanly with no remount race.
                     enabled = !armFirst || fieldArmed,
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = ink),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    cursorBrush = SolidColor(ink),
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(fieldFocus)
@@ -247,9 +245,10 @@ fun SearchBar(
                                 // swallows DOWN (cursor move), trapping focus on the field so
                                 // the Home/Work/recent/suggestion rows were unreachable by
                                 // D-pad (measured). Explicitly hand focus downward instead.
-                                dpadMode && ev.key == Key.DirectionDown -> {
+                                dpadMode && ev.key == (if (app.vela.ui.BottomSearch.active.value) Key.DirectionUp else Key.DirectionDown) -> // fork: the rows are above
+                                    {
                                     if (ev.type == KeyEventType.KeyDown) {
-                                        focusManager.moveFocus(FocusDirection.Down)
+                                        focusManager.moveFocus(if (app.vela.ui.BottomSearch.active.value) FocusDirection.Up else FocusDirection.Down)
                                     }
                                     true
                                 }
@@ -272,7 +271,7 @@ fun SearchBar(
                     Icon(
                         Sym.Close,
                         contentDescription = stringResource(R.string.search_clear_cd),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = ink,
                     )
                 }
             }
@@ -292,13 +291,13 @@ fun SearchBar(
                         Sym.PublicOff,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        tint = ink.copy(alpha = 0.6f),
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         stringResource(R.string.search_offline),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        color = ink.copy(alpha = 0.6f),
                         modifier = Modifier.padding(end = 4.dp),
                     )
                 }
@@ -312,7 +311,7 @@ fun SearchBar(
                     Icon(
                         SymOutlined.Bookmarks,
                         contentDescription = stringResource(R.string.mapscreen_section_lists),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = ink,
                     )
                 }
             }
@@ -324,7 +323,7 @@ fun SearchBar(
                     Icon(
                         SymOutlined.Mic,
                         contentDescription = stringResource(R.string.search_voice_cd),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = ink,
                     )
                 }
             }
@@ -334,7 +333,7 @@ fun SearchBar(
                 // padding BEFORE size: sizing the indicator itself keeps it a true circle. The old
                 // `.size(22.dp).padding(end=10.dp)` squeezed the arc into a 12x22 box, so it drew
                 // as an ellipse and looked like it was spinning off-axis (user report).
-                CircularProgressIndicator(Modifier.padding(horizontal = 6.dp).size(20.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.padding(horizontal = 6.dp).size(20.dp), color = ink, strokeWidth = 2.dp)
             }
             IconButton(onClick = onOpenSettings) {
                 // Explicit soft ink: this row is not a Surface, so an untinted Icon fell
@@ -343,7 +342,7 @@ fun SearchBar(
                 Icon(
                     SymOutlined.Settings,
                     contentDescription = stringResource(R.string.search_settings_cd),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = ink,
                 )
             }
         }

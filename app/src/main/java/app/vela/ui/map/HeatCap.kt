@@ -38,7 +38,7 @@ object HeatCap {
     @Composable
     fun Apply(mapView: MapView, ready: Boolean, drive: Boolean, applied: IntArray) {
         val heat = drive && hot.value
-        val want = fps(drive, hot.value)
+        val want = minOf(fps(drive, hot.value), if (drive) app.vela.ui.NavRefreshRate.mapFps() else UNCAPPED, if (app.vela.ui.nav.NavSaver.showing) app.vela.ui.nav.NavSaverMap.FPS else UNCAPPED) // fork
         LaunchedEffect(want, ready, mapView) {
             // Throws before the renderer exists; the next key change tries again.
             if (ready) set(mapView, applied, want)

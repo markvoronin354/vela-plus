@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the fork's Google account sync. English only, kept out of strings.xml so upstream's
+     file merges cleanly. -->
+<resources>
+    <string name="gacct_title" translatable="false">Google account</string>
+    <string name="gacct_hub_sub" translatable="false">Sync labels, lists and history. Road reports</string>
+    <string name="gacct_intro" translatable="false">Copies your labels, saved lists and recent history from Google Maps, and saves label changes you make here to your account. Search, routes and navigation stay signed out.</string>
+    <string name="gacct_limits" translatable="false">Lists are read-only copies, up to 500 places each. Google gives its latest 20 history entries. Home and Work set here stay on this device. Label changes are sent while the app is open and not navigating.</string>
+    <string name="gacct_status" translatable="false">%1$d labels and %2$d lists. Synced %3$s.</string>
+    <string name="gacct_waiting" translatable="false">Label changes waiting: %1$d.</string>
+    <string name="gacct_google_free" translatable="false">“Use Vela without Google” is on, so nothing is synced.</string>
+    <string name="gacct_sign_in" translatable="false">Sign in to Google</string>
+    <string name="gacct_sign_in_hint" translatable="false">Sign in on Google\'s page below. The app can\'t see your password.</string>
+    <string name="gacct_sign_in_again" translatable="false">Sign in to Google again to save this</string>
+    <string name="gacct_sign_out" translatable="false">Sign out</string>
+    <string name="gacct_sign_out_hint" translatable="false">Removes the copied labels and lists from this device, along with label changes not yet saved to Google. Your Google account is not changed.</string>
+    <string name="gacct_sync_now" translatable="false">Sync now</string>
+    <string name="gacct_syncing" translatable="false">Syncing…</string>
+    <string name="gacct_auto" translatable="false">Sync automatically</string>
+    <string name="gacct_auto_hint" translatable="false">When the app is open, at most every six hours</string>
+    <string name="gacct_webview_old" translatable="false">Android System WebView is too old on this device. Update it, then try again.</string>
+    <string name="gacct_done" translatable="false">Done</string>
+    <string name="gacct_close" translatable="false">Close</string>
+    <string name="gacct_labels" translatable="false">Google labels</string>
+    <string name="gacct_read_only" translatable="false">This is a copy from Google. Change it in Google Maps.</string>
+    <string name="gacct_home_work" translatable="false">Use “Set as Home” or “Set as Work” for those names.</string>
+    <string name="gacct_label" translatable="false">Label</string>
+    <string name="gacct_label_add" translatable="false">Add a label</string>
+    <string name="gacct_label_edit" translatable="false">Edit label</string>
+    <string name="gacct_label_save" translatable="false">Save</string>
+    <string name="gacct_label_remove" translatable="false">Remove label</string>
+    <string name="gacct_label_hint" translatable="false">Saved to your Google account.</string>
+    <string name="gacct_label_saving" translatable="false">Saving to Google…</string>
+    <string name="gacct_label_failed" translatable="false">Label not saved</string>
+    <string name="gacct_label_refused" translatable="false">Google didn\'t save this: %1$s.</string>
+    <string name="gacct_retry" translatable="false">Try again</string>
+    <string name="gacct_undo" translatable="false">Undo</string>
+</resources>

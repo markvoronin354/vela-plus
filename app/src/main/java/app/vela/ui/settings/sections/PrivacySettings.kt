@@ -248,6 +248,7 @@ private fun MapsLinksGroup() {
         // A host another app has verified (Google Maps, the Google app) cannot be selected for Vela
         // while that app opens its supported links: Android refuses the selection.
         if (state < 2) app.vela.ui.settings.Hint(stringResource(R.string.settings_maps_links_owned))
+        app.vela.ui.settings.Hint(stringResource(R.string.fork_apple_links)) // fork
         androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             FilledTonalButton(
                 modifier = Modifier.dpadHighlight(androidx.compose.material3.ButtonDefaults.filledTonalShape),
@@ -272,7 +273,7 @@ private fun mapsLinkState(context: android.content.Context): Int = runCatching {
     val m = context.getSystemService(android.content.pm.verify.domain.DomainVerificationManager::class.java)
     val st = m.getDomainVerificationUserState(context.packageName) ?: return 0
     if (!st.isLinkHandlingAllowed) return 0
-    val hosts = st.hostToStateMap
+    val hosts = st.hostToStateMap.filterKeys { "apple" !in it } // fork: Google's only
     val on = hosts.count { it.value != android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE_NONE }
     when { on == 0 -> 0; on < hosts.size -> 1; else -> 2 }
 }.getOrDefault(0)

@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,10 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +30,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,8 +53,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.vela.R
 import app.vela.core.data.tiles.MapStyle
 import app.vela.ui.BikeShareLayer
@@ -84,7 +78,7 @@ import app.vela.ui.theme.isMapDark
 import kotlin.math.roundToInt
 
 /**
- * The browse map's top-right layers button and the panel it opens (issue #782): picture tiles in
+ * The browse map's layers button (in [MapStack]'s column) and the panel it opens (issue #782): picture tiles in
  * three groups, Map type (the five looks and satellite, one chosen), Map details (traffic, transit
  * lines, terrain, 3D buildings, each on or off) and Place icons (Vela data, Google or both), then
  * the Google-free switch. The tiles flip the same holders Settings does, so the two stay in sync.
@@ -92,31 +86,18 @@ import kotlin.math.roundToInt
  * the gate that decides when the button shows.
  */
 @Composable
-internal fun BoxScope.LayersCorner(vm: MapViewModel, darkTheme: Boolean) {
+internal fun LayersCorner(vm: MapViewModel, darkTheme: Boolean, modifier: Modifier) {
     var open by remember { mutableStateOf(false) }
     // The button takes the accent while something beyond the default map is on. 3D buildings are
     // on by default, so they do not count.
     val anyLayerOn = SatelliteLayer.on.value || Traffic.on.value || TransitLayer.on.value || BikeShareLayer.on.value || Topography.on.value
-    val statusBars = WindowInsets.statusBars
-    Box(
-        modifier = Modifier
-            .align(Alignment.TopEnd)
-            // Beside a navigation bar on the side (landscape on Android 8 head units and older
-            // phones), the button sat half under it; the other map buttons already keep clear.
-            .navigationBarsPadding()
-            // 23 dp from the end puts this 42 dp button's center on the line the other map
-            // buttons share (#778).
-            .padding(end = 23.dp)
-            // Under the chips, or under the bar while they are hidden (TopButtons). Read in
-            // layout, so the move costs no recomposition.
-            .offset { IntOffset(0, TopButtons.topPx(this, statusBars.getTop(this))) },
-    ) {
+    Box(modifier) { // fork: placed by MapStack
         Surface(
             color = mapButtonColor(darkTheme),
-            shape = CircleShape,
+            shape = app.vela.ui.MapButtonShape.shape(),
             border = mapButtonRing(darkTheme),
-            shadowElevation = 3.dp,
-            modifier = Modifier.size(LAYERS_BUTTON_SIZE).dpadHighlight(CircleShape),
+            shadowElevation = 6.dp,
+            modifier = Modifier.size(48.dp).dpadHighlight(app.vela.ui.MapButtonShape.shape()),
         ) {
             IconButton(onClick = { open = true }) {
                 Icon(
@@ -135,11 +116,8 @@ internal fun BoxScope.LayersCorner(vm: MapViewModel, darkTheme: Boolean) {
     }
 }
 
-private val LAYERS_BUTTON_SIZE = 42.dp
-
 /**
- * Where the browse map's right-hand buttons start: the layers button, and the compass under it
- * (VelaMapView). They hang [GAP] under the lowest thing at the top: the category chips while they
+ * Where the browse map's compass sits (VelaMapView). It hangs [GAP] under the lowest thing at the top: the category chips while they
  * show, the directions endpoints card while it is up, else the search bar (issue #1141). The
  * bar's slot counts while the bar itself is hidden (a landscape place panel, an expanded sheet),
  * so the buttons stay put rather than jump to the top edge. The move is not animated: nothing
@@ -162,14 +140,10 @@ internal object TopButtons {
 
     /** The buttons' top edge in window px, the status bar's height being [statusTopPx]. */
     fun topPx(density: Density, statusTopPx: Int): Int = with(density) {
+        // fork: nothing hangs over the corner while the search bar is at the bottom.
+        if (app.vela.ui.BottomSearch.active.value) return@with statusTopPx + CHROME_PAD.roundToPx()
         statusTopPx + (CHROME_PAD + GAP).roundToPx() +
             maxOf(SEARCH_BAR_HEIGHT.roundToPx(), chipsBottom.intValue, cardBottom.intValue)
-    }
-
-    /** For the compass: how far below [topPx] it sits. Under the layers button, or in its place
-     *  with the button switched off. Landscape is a row shorter, so the step is too. */
-    fun compassStepPx(density: Density, landscape: Boolean): Int = with(density) {
-        if (!app.vela.ui.LayersButton.on.value) 0 else (if (landscape) 66.dp else 72.dp).roundToPx()
     }
 }
 
@@ -191,18 +165,6 @@ internal fun rememberTopEdge(chips: Boolean): Modifier {
             if (edge.intValue != bottom) edge.intValue = bottom
         }
     }
-}
-
-/** The layers button's bottom edge plus 8 dp, window px: a place sheet whose top edge is below it
- *  leaves the button standing (`SheetEdge.clearLayers`). The chips are read without observing them:
- *  they never share the screen with a place sheet, and their coming and going must not recompose
- *  MapScreen. */
-@Composable
-internal fun layersButtonClearPx(): Float {
-    val density = LocalDensity.current
-    val status = WindowInsets.statusBars.getTop(density)
-    val top = Snapshot.withoutReadObservation { TopButtons.topPx(density, status) }
-    return top + with(density) { (LAYERS_BUTTON_SIZE + 8.dp).toPx() }
 }
 
 /** Tiles per row. Four keeps the panel inside a 4a-sized portrait screen under the button. */
@@ -280,7 +242,10 @@ private fun LayersPanel(vm: MapViewModel, onClose: () -> Unit) {
     val googleFree = GoogleFree.on.value
     val placesSource = MapPoiPrefs.effectiveSource
     Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-        GroupTitle(stringResource(R.string.map_layers_type))
+        Row(verticalAlignment = Alignment.CenterVertically) { // fork: the X
+            Box(Modifier.width(TILE_W * COLUMNS + TILE_GAP * (COLUMNS - 1) - 36.dp)) { GroupTitle(stringResource(R.string.map_layers_type)) }
+            app.vela.ui.SheetCloseButton(onClose)
+        }
         TileRows(mapTypeTiles(firstTile, vm::onSatelliteToggled))
         GroupTitle(stringResource(R.string.map_layers_details))
         TileRows(
@@ -298,7 +263,7 @@ private fun LayersPanel(vm: MapViewModel, onClose: () -> Unit) {
                 Tile(stringResource(R.string.settings_buildings_3d), Buildings3d.on.value, { Buildings3d.set(ctx, !Buildings3d.on.value) }) {
                     GlyphDisc(Sym.Apartment, it)
                 },
-            ),
+            ) + listOfNotNull(labelsTile(vm)), // fork
         )
         // Where the map's places come from, and the Google-free switch, one tap from the map
         // (issue #626): the same holders Settings > Places and Privacy flip. The places choice only
@@ -336,6 +301,14 @@ private fun LayersPanel(vm: MapViewModel, onClose: () -> Unit) {
         // The ruler (issue #910): tap points, read the distance, nothing kept.
         ActionRow(stringResource(R.string.measure_distance), Sym.Straighten) { onClose(); vm.startMeasure() }
     }
+}
+
+/** Fork: the Google account's labels on the map, the same switch as the list's own "Show on map". */
+@Composable
+private fun labelsTile(vm: MapViewModel): Tile? {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val labels = app.vela.ui.ForkOptions.labels(state.lists) ?: return null
+    return Tile(stringResource(R.string.fork_labels), labels.onMap, { vm.updateList(labels.copy(onMap = !labels.onMap)) }) { GlyphDisc(Sym.Flag, it) }
 }
 
 /** A row that does one thing and closes the panel: the glyph, the label, nothing else. */
@@ -489,6 +462,15 @@ private val VELA_AMOLED = LookPalette(
     land = Color(0xFF000000), water = Color(0xFF04080C), park = Color(0xFF050E0A), building = Color(0xFF111418),
     minor = Color(0xFF1A1D22), major = Color(0xFF22262C),
 )
+// fork: SkinMap's
+private val APPLE_DAY = LookPalette(
+    land = Color(0xFFF5F2EA), water = Color(0xFFA6D8F0), park = Color(0xFFCBE8B5), building = Color(0xFFE9E4D9),
+    minor = Color(0xFFFFFFFF), minorCasing = Color(0xFFDCD7CC), major = Color(0xFFFBD574), majorCasing = Color(0xFFE3AC4C),
+)
+private val APPLE_NIGHT = LookPalette(
+    land = Color(0xFF2C2D30), water = Color(0xFF17344C), park = Color(0xFF2A3F30), building = Color(0xFF3A3B3F),
+    minor = Color(0xFF4E5056), major = Color(0xFF85734A),
+)
 private val BRIGHT = LookPalette(
     land = Color(0xFFF8F4F0), water = Color(0xFFAECFE2), park = Color(0xFFD8E8C8), building = Color(0xFFF2EAE2),
     minor = Color(0xFFFFFFFF), minorCasing = Color(0xFFCFCDCA), major = Color(0xFFFFEEAA), majorCasing = Color(0xFFE9AC77),
@@ -511,7 +493,7 @@ private val DARK = LookPalette(
 @Composable
 private fun LookSwatch(look: MapStyle) {
     val palette = when (look) {
-        MapStyle.LIBERTY -> if (isMapAmoled()) VELA_AMOLED else if (isMapDark()) VELA_DARK else VELA_LIGHT
+        MapStyle.LIBERTY -> if (isMapAmoled()) VELA_AMOLED else if (app.vela.ui.MapColors.apple()) (if (isMapDark()) APPLE_NIGHT else APPLE_DAY) else if (isMapDark()) VELA_DARK else VELA_LIGHT
         MapStyle.BRIGHT -> BRIGHT
         MapStyle.POSITRON -> POSITRON
         MapStyle.FIORD -> FIORD

@@ -71,6 +71,8 @@ class SelfUpdater @Inject constructor(
      *  too (the check is best-effort; a launch must never block or complain about it).
      *  [UpdateCheck] decides which release each channel offers. */
     suspend fun check(installedVersionCode: Int, channel: String = CHANNEL_STABLE): UpdateInfo? = withContext(Dispatchers.IO) {
+        // Fork: upstream's releases are another app, so they are no update to this one.
+        if (app.vela.BuildConfig.APPLICATION_ID != "app.vela") return@withContext null
         val currentVersionCode = legacyCode(installedVersionCode)
         var requests = 0; var bytes = 0L
         val started = System.currentTimeMillis()

@@ -167,6 +167,15 @@ android {
                 storePassword = System.getenv("VELA_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("VELA_KEY_ALIAS") ?: "vela"
                 keyPassword = System.getenv("VELA_KEYSTORE_PASSWORD")
+            } else { // fork: the key fork/build.sh uses, for Android Studio, which has no such variables
+                val key = File(System.getProperty("user.home"), ".android/vela-fork.jks")
+                val pass = File(key.parentFile, "vela-fork.pass")
+                if (key.exists() && pass.exists()) {
+                    storeFile = key
+                    storePassword = pass.readText().trim()
+                    keyAlias = "vela"
+                    keyPassword = storePassword
+                }
             }
         }
     }
@@ -185,6 +194,9 @@ android {
         }
     }
     buildTypes {
+        debug { // fork: the release key, so Run installs over the app on the phone and keeps its data
+            signingConfigs.getByName("releaseFromEnv").takeIf { it.storeFile?.exists() == true }?.let { signingConfig = it }
+        }
         release {
             // Always ship release: R8 here is what keeps map scroll/nav smooth
             // (debug builds visibly lag).
@@ -262,6 +274,7 @@ dependencies {
     "baselineProfile"(project(":baselineprofile"))
 
     implementation(project(":core"))
+    implementation(libs.kotlinx.serialization.json) // fork: the Google account sync reads JSON
 
     // sherpa-onnx: in-process neural TTS runtime (runs the downloaded Kokoro model). Vendored AAR
     // (no official Maven artifact; the JitPack coordinate doesn't resolve). Lives in :app because a

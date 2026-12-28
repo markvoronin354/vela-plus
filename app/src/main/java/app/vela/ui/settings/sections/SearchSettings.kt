@@ -60,6 +60,8 @@ internal fun SearchSettingsScreen(vm: MapViewModel, onBack: () -> Unit, onOpenQu
             // The top focusable control: Back routes its DOWN here, UP from here goes back to Back.
             switchModifier = topRow,
         )
+        app.vela.ui.ForkRow(app.vela.ui.ForkOptions.sortNearest, R.string.fork_sort_nearest, R.string.fork_sort_nearest_hint) // fork
+        app.vela.ui.ForkRow(app.vela.ui.ForkOptions.fillArrows, R.string.fork_fill_arrows, R.string.fork_fill_arrows_hint) // fork
         OtherLocationsRow()
         // Kinds of places start with the results list's Open now chip on (issue #1027).
         ToggleRow(

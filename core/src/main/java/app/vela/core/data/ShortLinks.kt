@@ -14,7 +14,7 @@ import java.net.URLDecoder
  * on (the default): the alternative is not being able to view a link someone sent at all.
  */
 object ShortLinks {
-    private val SHORTENER_HOSTS = setOf("maps.app.goo.gl", "goo.gl", "g.co")
+    private val SHORTENER_HOSTS = setOf("maps.app.goo.gl", "goo.gl", "g.co", "maps.apple") // fork: Apple's
 
     fun isShortener(url: String): Boolean = hostOf(url) in SHORTENER_HOSTS
 
@@ -57,7 +57,7 @@ object ShortLinks {
             val location = client.newCall(req).execute().use { resp ->
                 if (!resp.isRedirect) return null
                 resp.header("Location")
-            } ?: return null
+            }?.let { if (it.startsWith("/")) "https://" + hostOf(current) + it else it } ?: return null // fork: a relative one
             val next = nextHop(location)
             if (!isShortener(next)) return next
             current = next

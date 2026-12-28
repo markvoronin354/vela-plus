@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Vela Maps</string>
+    <string name="app_name" translatable="false">Vela+</string>
     <string name="app_name_generic" translatable="false">Maps</string>
 
     <!-- shared search-category chip labels (map + along-route); the search QUERY stays English in code -->
@@ -820,9 +820,9 @@
     <string name="steps_continue">Continue</string>
 
     <!-- welcome: WelcomeScreen.kt -->
-    <string name="welcome_tagline">Maps &amp; navigation, degoogled.</string>
+    <string name="welcome_tagline">Maps &amp; navigation, your way.</string>
     <string name="welcome_feature_no_tracking_title">No tracking</string>
-    <string name="welcome_feature_private_body">No account, no ads, no analytics, and no Vela server.</string>
+    <string name="welcome_feature_private_body">No ads, no analytics, and no Vela server. Google sign-in is optional.</string>
     <string name="welcome_feature_places_title">Real places &amp; routes</string>
     <string name="welcome_feature_places_body">Live search, reviews, photos, transit, and traffic-aware directions.</string>
     <string name="welcome_feature_open_source_title">Free &amp; open source</string>

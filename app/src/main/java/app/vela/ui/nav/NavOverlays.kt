@@ -600,13 +600,13 @@ internal const val LANE_SHOW_M = app.vela.core.nav.TurnCard.LANE_SHOW_M
 internal fun bidiIsolate(text: String): String = "\u2068" + text + "\u2069"
 
 /** Google's nav-banner freeway green, pixel-sampled off the Maps app (#00654F). */
-internal val NavBannerGreen = androidx.compose.ui.graphics.Color(0xFF00654F)
+internal val NavBannerGreen get() = app.vela.ui.theme.AppSkin.now.banner.day
 
 /** Google's night teal for the live card, and the darker "Then" tab under each card: the night tab
  *  is sampled off Google Maps; the day tab is the day green darkened by the same ratio. */
-internal val NavBannerTeal = androidx.compose.ui.graphics.Color(0xFF015F61)
-internal val NavThenTeal = androidx.compose.ui.graphics.Color(0xFF005153)
-internal val NavThenGreen = androidx.compose.ui.graphics.Color(0xFF005643)
+internal val NavBannerTeal get() = app.vela.ui.theme.AppSkin.now.banner.night
+internal val NavThenTeal get() = app.vela.ui.theme.AppSkin.now.then.night
+internal val NavThenGreen get() = app.vela.ui.theme.AppSkin.now.then.day
 
 /** Google's card for a swiped-ahead step and the lane strip under it, sampled off Google Maps. */
 internal val NavPreviewGray = androidx.compose.ui.graphics.Color(0xFF5F6368)
@@ -633,7 +633,7 @@ internal fun backToRouteRes(side: app.vela.core.nav.BackToRoute.Side?): Int = wh
 
 /** Names as the turn card writes them: each name's closing street word ("St", "Blvd") smaller,
  *  as Google's card does. Names are split at the card's " / ". */
-private fun roadNames(text: String): androidx.compose.ui.text.AnnotatedString =
+internal fun roadNames(text: String): androidx.compose.ui.text.AnnotatedString =
     androidx.compose.ui.text.buildAnnotatedString {
         text.split(" / ").forEachIndexed { i, name ->
             if (i > 0) append(" / ")
@@ -1154,6 +1154,7 @@ fun NavControls(
     val previewNaturalPx = remember { floatArrayOf(0f) }
     Card(
         modifier
+            .then(with(app.vela.ui.Floating) { Modifier.floatingSheet() }) // fork
             .coversMap() // docs/dpad.md, map keys
             .fillMaxWidth()
             // dpad-ok: OK on NavBarTop's handle opens the step list, the same as this drag.
@@ -1282,7 +1283,7 @@ fun NavRecenterPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /** The nav bar's surface, shared with the step sheet it opens into: near black in every theme. */
-val NavBarColor = androidx.compose.ui.graphics.Color(0xFF101214)
+val NavBarColor get() = app.vela.ui.theme.AppSkin.now.driveBarNight
 
 /** What the drive's bottom bar wears: the theme's own surface and inks under wallpaper colors,
  *  white with dark inks in the light theme, near-black with light inks in the dark ones. It was
@@ -1304,7 +1305,7 @@ fun navBarFlush(): Boolean = true
 
 @Composable
 fun navBarShape(): androidx.compose.ui.graphics.Shape =
-    RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    app.vela.ui.Floating.shape(24.dp) // fork
 
 /** The bar's top: the chevron handle and the End | figures | list row. Drawn by [NavControls] and,
  *  with [handleUp] false, as the header of the expanded [StepsSheet] during nav, so the two are

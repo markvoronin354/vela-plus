@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saver_open" translatable="false">Power saving screen</string>
+    <string name="saver_title" translatable="false">Power saving screen</string>
+    <string name="saver_hint" translatable="false">A black map with only the roads, your route and the next turn, drawn less often. Turn the screen off and on during a drive to open it, and tap it to go back.</string>
+    <string name="saver_button" translatable="false">Moon button while navigating</string>
+    <string name="saver_speed" translatable="false">Speed and limit on it</string>
+    <string name="saver_near" translatable="false">Show the full map near turns</string>
+    <string name="saver_near_hint" translatable="false">The power saving screen returns after the turn unless you touch the map.</string>
+    <string name="saver_idle" translatable="false">Open it when untouched for</string>
+    <string name="saver_idle_off" translatable="false">Never</string>
+    <string name="saver_seconds" translatable="false">%1$d s</string>
+    <string name="saver_minutes" translatable="false">%1$d min</string>
+    <string name="saver_limit" translatable="false">Limit %1$s</string>
+    <string name="saver_rate" translatable="false">Navigation refresh rate</string>
+    <string name="saver_rate_hint" translatable="false">Lower rates save battery but look less smooth. The screen itself goes no lower than its slowest rate, often 60 Hz; below that the map draws less often.</string>
+    <string name="saver_rate_own" translatable="false">Automatic</string>
+    <string name="saver_hz" translatable="false">%1$d Hz</string>
+</resources>

@@ -258,12 +258,12 @@ import java.util.Locale
  *  a rated place's details are still loading, so the action pills below do not move when it lands. */
 private const val RATING_ROW_DP = 30f
 
-private val SheetDark = SheetPalette.Dark
-private val SheetLight = SheetPalette.Light
-private val InkDark = SheetPalette.InkDark
-private val InkLight = SheetPalette.InkLight
-private val DimDark = SheetPalette.DimDark
-private val DimLight = SheetPalette.DimLight
+private val SheetDark get() = SheetPalette.Dark
+private val SheetLight get() = SheetPalette.Light
+private val InkDark get() = SheetPalette.InkDark
+private val InkLight get() = SheetPalette.InkLight
+private val DimDark get() = SheetPalette.DimDark
+private val DimLight get() = SheetPalette.DimLight
 
 @Composable
 fun PlaceSheet(
@@ -338,10 +338,11 @@ fun PlaceSheet(
     // Match by feature id too — the volatile place id can change between visits for a
     // multi-listing chain, which hid the "Edit note"/"Saved" affordances (see ListPlace.matches).
     val containingLists = lists.filter { l -> l.places.any { it.matches(place.id, place.featureId) } }
-    val inAnyList = containingLists.isNotEmpty()
+    // Fork: the lists copied from Google mark a place as saved, but its name and note there are Google's.
+    val inAnyList = containingLists.any { !app.vela.core.google.GoogleAccount.isAccountList(it.id) }
     // The star and the Save pill are filled for a place in any list, not only a quick-saved one
     // (issue #792). The star's menu is declared here so the pill can reach the chooser beside it.
-    val marked = isSaved || inAnyList
+    val marked = isSaved || containingLists.isNotEmpty()
     var saveMenu by remember(sheetKey) { mutableStateOf(false) }
     // The listing's details fade in when a tap resolves, instead of popping in all at once.
     // While the tap is looked up, whatever the map's own data already knows shows at once (the
@@ -538,6 +539,7 @@ fun PlaceSheet(
     var tabKeys by remember(place.id) { mutableStateOf(listOf("Overview")) }
     var tabRowY by remember(place.id) { mutableStateOf(Float.MAX_VALUE) }
     var bodyY by remember { mutableStateOf(0f) }
+    var closeScrolledOff by remember { mutableStateOf(false) } // fork
     val tabScope = rememberCoroutineScope()
     // Landing minimized rescrolls the body to its top. The fold clamps most of a scrolled
     // body away as the content shrinks, but a couple of lines of residue can survive (a
@@ -654,6 +656,7 @@ fun PlaceSheet(
     }
     Card(
         modifier
+            .then(with(app.vela.ui.Floating) { Modifier.floatingSheet() }) // fork
             .coversMap() // docs/dpad.md, map keys
             .fillMaxWidth()
             .layout { measurable, constraints ->
@@ -674,7 +677,7 @@ fun PlaceSheet(
                 val p = measurable.measure(constraints.copy(minHeight = floorPx, maxHeight = cap))
                 layout(p.width, p.height) { p.place(0, 0) }
             },
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        shape = app.vela.ui.Floating.shape(), // fork
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         colors = CardDefaults.cardColors(containerColor = if (dark) SheetDark else SheetLight),
     ) {
@@ -688,6 +691,7 @@ fun PlaceSheet(
             // Drag the handle UP to expand (reviews), DOWN to shrink, down again to dismiss.
             // TAP toggles expand/peek. The touch target is a tall (36dp) invisible strip — the
             // 4dp handle is just the visual; a fat hit-area makes it easy to grab.
+            Box { // fork: holds the X while the one beside the name is scrolled away
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -719,6 +723,10 @@ fun PlaceSheet(
                         .clip(RoundedCornerShape(3.dp))
                         .background(dim.copy(alpha = 0.6f)),
                 )
+            }
+            if (closeScrolledOff) Box(Modifier.align(Alignment.CenterEnd).padding(end = 20.dp)) {
+                HeaderCircleButton(Sym.Close, stringResource(R.string.place_close), dim, dim, size = 32.dp, onClick = onClose)
+            }
             }
             Box(Modifier.onGloballyPositioned { bodyY = it.positionInWindow().y }) {
             Column(
@@ -876,7 +884,9 @@ fun PlaceSheet(
                         },
                 )
                 // Only the X up here: Save and Share are pills in the action row (issue #830).
-                HeaderCircleButton(Sym.Close, stringResource(R.string.place_close), dim, dim, onClick = onClose)
+                Box(Modifier.onGloballyPositioned { closeScrolledOff = it.positionInWindow().y < bodyY }) { // fork
+                    HeaderCircleButton(Sym.Close, stringResource(R.string.place_close), dim, dim, onClick = onClose)
+                }
             }
 
             // WHERE THIS ROW CAME FROM, for a tapped map place that is not (yet) a Google listing
@@ -1127,6 +1137,7 @@ fun PlaceSheet(
                         item(stringResource(R.string.place_set_as_work)) { saveMenu = false; onSetShortcut(ShortcutKind.WORK) }
                     }
                 }
+                if (located) app.vela.google.GoogleLabelAction(place) { text, onClick -> ActionPill(Sym.Flag, text, onClick = onClick) } // fork
                 SharePill(place)
                 if (!app.vela.ui.HideExternalLinks.on.value) {
                     place.website?.let { site ->
@@ -1429,7 +1440,7 @@ fun PlaceSheet(
 
     if (showListChooser) {
         SaveToListSheet(
-            lists = lists,
+            lists = lists.filterNot { app.vela.core.google.GoogleAccount.isAccountList(it.id) },
             containingIds = containingLists.mapTo(HashSet()) { it.id },
             onToggle = { listId, add -> if (add) onAddToList(listId) else onRemoveFromList(listId) },
             onCreateWith = { name -> onCreateListWith(name) },
@@ -1520,12 +1531,15 @@ internal fun SaveToListSheet(
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.padding(vertical = 16.dp).widthIn(max = 420.dp)) {
-                Text(
-                    stringResource(R.string.place_save_to_list),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                )
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { // fork: the X
+                    Text(
+                        stringResource(R.string.place_save_to_list),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    app.vela.ui.SheetCloseButton(onDismiss)
+                }
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
                     items(lists, key = { it.id }) { list ->
                         val checked = list.id in containingIds
@@ -1747,8 +1761,8 @@ fun DirectionsPanel(
         collapsed.value = true
     }
     Card(
-        modifier.coversMap().fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        modifier.then(with(app.vela.ui.Floating) { Modifier.floatingSheet() }).coversMap().fillMaxWidth(), // fork: floating
+        shape = app.vela.ui.Floating.shape(), // fork
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         colors = CardDefaults.cardColors(containerColor = if (dark) SheetDark else SheetLight),
     ) {
@@ -1798,6 +1812,9 @@ fun DirectionsPanel(
                 // start padding so the first glyph lines up with the title.
                 ModeTabs(currentMode, modeEtas, ink, onModeSelected, Modifier.bleed(20.dp, 8.dp), firstFocus = dirAutoFocus)
                 HorizontalDivider(color = dim.copy(alpha = 0.25f), modifier = Modifier.bleed(20.dp, 8.dp))
+            } else Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) { // fork: the X
+                Text(modeTitle(currentMode), style = MaterialTheme.typography.titleLarge, color = ink, modifier = Modifier.weight(1f))
+                HeaderCircleButton(Sym.Close, stringResource(R.string.place_close_directions), dim, dim, onClick = onClose)
             }
             // The endpoint rows (origin / stops / destination, swap, close) live in the
             // Google-style RouteTopCard at the top of the screen now — this panel keeps the
@@ -2494,8 +2511,8 @@ fun TransitNavSheet(
     // hid the map entirely and the guidance read as a text list ("it just tells you the
     // instructions"). Same top-aligned-pane grammar as Street View's half-screen viewer.
     Surface(
-        modifier.coversMap().fillMaxWidth().fillMaxHeight(0.48f),
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        modifier.then(with(app.vela.ui.Floating) { Modifier.floatingSheet() }).coversMap().fillMaxWidth().fillMaxHeight(0.48f), // fork: floating
+        shape = app.vela.ui.Floating.shape(), // fork
         shadowElevation = 4.dp,
         color = if (dark) SheetDark else SheetLight,
     ) {
@@ -3088,6 +3105,7 @@ fun RouteDetailSheet(
                     maxLines = 2,
                     modifier = Modifier.weight(1f),
                 )
+                app.vela.ui.SheetCloseButton(onClose) // fork
             }
             step?.numStops?.let { n ->
                 Text(

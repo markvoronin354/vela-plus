@@ -77,6 +77,8 @@
             <action android:name="app.seb3thehacker.gearslip.action.MAP_VOICE" />
         </intent>
         <package android:name="com.google.android.gms" />
+        <!-- fork: road reports go through the Google Maps app. -->
+        <package android:name="com.google.android.apps.maps" />
         <!-- Google's developer verifier (KeepUpdating, SPEC 15): whether this phone checks who made
              an app before it installs or updates it. From Android 16 QPR2 the platform's own
              answer needs this entry too. -->
@@ -210,7 +212,23 @@
                 <data android:host="maps.google.com" />
                 <data android:host="maps.app.goo.gl" />
             </intent-filter>
+            <!-- Fork: Apple Maps links (AppleMapsLink). -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="maps.apple.com" />
+                <data android:host="maps.apple" />
+            </intent-filter>
         </activity>
+
+        <!-- Fork: signing in to Google and syncing (app.vela.google). -->
+        <activity
+            android:name=".google.GoogleAccountActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density" />
 
         <activity-alias
             android:name=".Launcher"

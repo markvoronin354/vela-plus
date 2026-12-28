@@ -45,6 +45,13 @@ class RecentPlaceStore @Inject constructor(
         prefs.edit().putString(KEY2, json.encodeToString(updated)).apply()
     }
 
+    /** Adds places opened elsewhere at their own times (fork: the Google account's history). */
+    fun merge(entries: List<RecentPlace>) {
+        if (entries.isEmpty()) return
+        val updated = (entries + recent()).sortedByDescending { it.at }.distinctBy { it.place.id }.take(CAP)
+        prefs.edit().putString(KEY2, json.encodeToString(updated)).apply()
+    }
+
     /** Remove one place (the X on its row). */
     fun remove(placeId: String) =
         prefs.edit().putString(KEY2, json.encodeToString(recent().filterNot { it.place.id == placeId })).apply()
@@ -68,6 +75,6 @@ class RecentPlaceStore @Inject constructor(
     private companion object {
         const val KEY = "places" // legacy bare SavedPlaces (kept in place for downgrades)
         const val KEY2 = "places2" // timestamped entries
-        const val CAP = 8
+        const val CAP = 30 // fork: 8 upstream, too few for synced history
     }
 }

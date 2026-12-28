@@ -175,6 +175,10 @@ class VelaApp : Application(), coil.ImageLoaderFactory {
         app.vela.ui.BikeShareLayer.init(this) // bike-share stations, off by default (SPEC 8)
         app.vela.ui.BikeShareTrips.init(this) // bike-share trips in transit directions, off by default (SPEC 8)
         app.vela.ui.SatelliteLayer.init(this) // persisted satellite-imagery toggle
+        app.vela.ui.BottomSearch.init(this) // fork
+        app.vela.ui.NavRefreshRate.init(this) // fork
+        app.vela.ui.ForkOptions.init(this) // fork
+        app.vela.ui.nav.NavSaver.init(this) // fork
         app.vela.ui.LayersButton.init(this) // persisted show/hide of the map layers button
         app.vela.ui.MapTilt.init(this) // two-finger tilt on/off (issue #627)
         app.vela.ui.SmoothZoom.init(this) // Settings > Map "Smooth zoom"
@@ -233,6 +237,7 @@ class VelaApp : Application(), coil.ImageLoaderFactory {
         app.vela.ui.UiScale.init(this)
         app.vela.ui.PageTransitions.init(this)
         app.vela.ui.AppFont.init(this) // user-supplied UI font (issue #252)
+        app.vela.ui.theme.AppSkin.init(this) // fork
         app.vela.ui.MapColors.init(this)
         app.vela.ui.MapButtonShape.init(this) // round or square map buttons (issue #797)
         app.vela.ui.TurnArrows.init(this) // arrows on the route at the turns ahead (issue #804)

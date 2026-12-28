@@ -1,5 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="fork_driving" translatable="false">Driving</string>
+    <string name="fork_labels" translatable="false">Labels</string>
+    <string name="fork_sort_nearest" translatable="false">Sort results by distance</string>
+    <string name="fork_sort_nearest_hint" translatable="false">Nearest first, unless you pick another order.</string>
+    <string name="fork_fill_arrows" translatable="false">Arrows on suggestions</string>
+    <string name="fork_fill_arrows_hint" translatable="false">An arrow puts a suggestion in the search box without searching.</string>
+    <string name="fork_fast_screen" translatable="false">Highest refresh rate</string>
+    <string name="fork_fast_screen_hint" translatable="false">Asks for the screen\'s fastest rate. Uses more battery. Navigation can have its own rate.</string>
+    <string name="fork_floating" translatable="false">Floating theme</string>
+    <string name="fork_floating_hint" translatable="false">Sheets and the navigation bar float over the map as rounded cards.</string>
+    <string name="fork_driving_shortcut" translatable="false">Driving shortcut</string>
+    <string name="fork_driving_shortcut_hint" translatable="false">Touch and hold the app icon to start driving mode without a destination.</string>
+    <string name="fork_nav_buttons" translatable="false">Navigation buttons</string>
+    <string name="fork_nav_overview" translatable="false">Route overview</string>
+    <string name="fork_nav_sound" translatable="false">Sound</string>
+    <string name="fork_nav_sound_hint" translatable="false">Always shown when it is also the pause button.</string>
+    <string name="fork_nav_search" translatable="false">Search along the route</string>
+    <string name="fork_nav_report" translatable="false">Add a report</string>
+    <string name="fork_nav_report_hint" translatable="false">Also in driving mode.</string>
+    <string name="fork_map_buttons" translatable="false">Map buttons</string>
+    <string name="fork_map_locate" translatable="false">My location</string>
+    <string name="fork_map_parking_hint" translatable="false">Always shown while a parking spot is saved.</string>
+    <string name="fork_apple_links" translatable="false">Apple Maps links open here too. Add maps.apple.com and maps.apple on the same page.</string>
     <string name="fork_speed_browse" translatable="false">On the home map</string>
     <string name="fork_speed_browse_hint" translatable="false">While you move without a route, and in driving mode. The car screen follows it too.</string>
     <string name="fork_speed_nav" translatable="false">While navigating</string>
