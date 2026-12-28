@@ -56,16 +56,28 @@ class NavSaverTest {
         assertEquals(0, NavRefreshRate.want(60, driving = false, black = false))
         assertEquals(60, NavRefreshRate.want(60, driving = true, black = false))
         assertEquals(30, NavRefreshRate.want(0, driving = true, black = true))
-        assertEquals(120f, NavRefreshRate.nearest(listOf(60f, 120f), NavRefreshRate.want(0, driving = false, black = false, fast = true)))
-        assertEquals(120f, NavRefreshRate.nearest(listOf(60f, 120f), NavRefreshRate.want(0, driving = true, black = false, fast = true)))
         assertEquals(60, NavRefreshRate.want(60, driving = true, black = false, fast = true))
         assertEquals(30, NavRefreshRate.want(0, driving = true, black = true, fast = true))
         assertEquals(30, NavRefreshRate.want(120, driving = true, black = true))
-        assertEquals(15, NavRefreshRate.want(15, driving = true, black = true))
-        assertEquals(60f, NavRefreshRate.nearest(listOf(60f, 120.00001f), 30))
-        assertEquals(120.00001f, NavRefreshRate.nearest(listOf(60f, 120.00001f), 120))
-        assertEquals(60f, NavRefreshRate.nearest(listOf(60f), 120))
+        assertEquals(24, NavRefreshRate.want(120, driving = true, black = true, blackChosen = 24))
+        assertEquals(60, NavRefreshRate.want(24, driving = true, black = true, blackChosen = 60))
+        assertEquals(120, NavRefreshRate.want(120, driving = true, black = false, blackChosen = 24))
         assertEquals(HeatCap.UNCAPPED, NavRefreshRate.mapFps(0))
         assertEquals(15, NavRefreshRate.mapFps(15))
+        assertEquals(NavRefreshRate.FASTEST, NavRefreshRate.want(0, driving = false, black = false, fast = true))
+        assertEquals(NavRefreshRate.FASTEST, NavRefreshRate.want(0, driving = true, black = false, fast = true))
+    }
+
+    @Test fun `the black screen's map draws at its chosen rate`() {
+        assertEquals(NavSaverMap.FPS, NavRefreshRate.blackFps(0))
+        assertEquals(24, NavRefreshRate.blackFps(24))
+        assertEquals(60, NavRefreshRate.blackFps(60))
+    }
+
+    @Test fun `only rates the screen has can be picked`() {
+        val adaptive = setOf(120, 80, 60, 48, 40, 34, 30, 27, 24, 22, 20)
+        assertEquals(listOf(0, 120, 80, 60, 48, 40, 30, 24, 20), NavRefreshRate.CHOICES.filter { NavRefreshRate.available(it, adaptive) })
+        assertEquals(listOf(0, 60), NavRefreshRate.CHOICES.filter { NavRefreshRate.available(it, setOf(60)) })
+        assertEquals(NavRefreshRate.CHOICES, NavRefreshRate.CHOICES.filter { NavRefreshRate.available(it, emptySet()) })
     }
 }

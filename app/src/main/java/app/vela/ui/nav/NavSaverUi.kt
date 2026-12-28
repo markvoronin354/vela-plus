@@ -27,10 +27,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -189,15 +191,16 @@ private fun SaverSpeed(state: MapUiState) {
 internal fun NavPowerSettings() {
     val context = LocalContext.current
     GroupDivider()
-    Choices(R.string.saver_rate, R.string.saver_rate_hint, NavRefreshRate.CHOICES, NavRefreshRate.hz.intValue, { NavRefreshRate.set(context, it) }) {
-        if (it == 0) stringResource(R.string.saver_rate_own) else stringResource(R.string.saver_hz, it)
-    }
+    // Read again when the screen's resolution changes, which can change its rates.
+    val rates = remember(LocalConfiguration.current) { NavRefreshRate.supported(context) }
+    RateChoices(R.string.saver_rate, R.string.saver_rate_hint, rates, NavRefreshRate.hz.intValue) { NavRefreshRate.set(context, it) }
     GroupDivider()
     ToggleRow(
         label = stringResource(R.string.saver_title), hint = stringResource(R.string.saver_hint),
         checked = NavSaver.on.value, onCheckedChange = { NavSaver.setOn(context, it) },
     )
     if (!NavSaver.on.value) return
+    RateChoices(R.string.saver_black_rate, R.string.saver_black_rate_hint, rates, NavRefreshRate.blackHz.intValue) { NavRefreshRate.setBlack(context, it) }
     ToggleRow(label = stringResource(R.string.saver_button), checked = NavSaver.button.value, onCheckedChange = { NavSaver.setButton(context, it) })
     ToggleRow(label = stringResource(R.string.saver_speed), checked = NavSaver.speed.value, onCheckedChange = { NavSaver.setSpeed(context, it) })
     ToggleRow(
@@ -213,8 +216,15 @@ internal fun NavPowerSettings() {
     }
 }
 
+/** The refresh rates, the ones not among the screen's [rates] grayed out. */
 @Composable
-private fun Choices(title: Int, hint: Int?, values: List<Int>, picked: Int, onPick: (Int) -> Unit, name: @Composable (Int) -> String) {
+private fun RateChoices(title: Int, hint: Int, rates: Set<Int>, picked: Int, onPick: (Int) -> Unit) =
+    Choices(title, hint, NavRefreshRate.CHOICES, picked, onPick, enabled = { NavRefreshRate.available(it, rates) }) {
+        if (it == 0) stringResource(R.string.saver_rate_own) else stringResource(R.string.saver_hz, it)
+    }
+
+@Composable
+private fun Choices(title: Int, hint: Int?, values: List<Int>, picked: Int, onPick: (Int) -> Unit, enabled: (Int) -> Boolean = { true }, name: @Composable (Int) -> String) {
     Column(Modifier.padding(vertical = 8.dp)) {
         Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp))
         Row(
@@ -222,7 +232,7 @@ private fun Choices(title: Int, hint: Int?, values: List<Int>, picked: Int, onPi
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             values.forEach {
-                FilterChip(selected = it == picked, onClick = { onPick(it) }, label = { Text(name(it)) }, shape = CircleShape, modifier = Modifier.dpadHighlight(CircleShape))
+                FilterChip(selected = it == picked, enabled = enabled(it), onClick = { onPick(it) }, label = { Text(name(it)) }, shape = CircleShape, modifier = Modifier.dpadHighlight(CircleShape))
             }
         }
         if (hint != null) Hint(stringResource(hint))

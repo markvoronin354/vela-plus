@@ -93,8 +93,8 @@ object NavSaver {
         activity.lifecycleScope.launch {
             combine(
                 state.map { it.navigating }.distinctUntilChanged(),
-                snapshotFlow { Triple(NavRefreshRate.hz.intValue, showing, app.vela.ui.ForkOptions.fastScreen.on.value) },
-            ) { nav, (hz, black, fast) -> NavRefreshRate.want(hz, nav, black, fast) }.distinctUntilChanged().collect { want ->
+                snapshotFlow { listOf(false, true).map { NavRefreshRate.want(NavRefreshRate.hz.intValue, it, showing, app.vela.ui.ForkOptions.fastScreen.on.value, NavRefreshRate.blackHz.intValue) } },
+            ) { nav, (idle, drive) -> if (nav) drive else idle }.distinctUntilChanged().collect { want ->
                 runCatching { NavRefreshRate.apply(activity, want) }
                     .onFailure { android.util.Log.w("VelaNavRate", "window rate failed", it) }
             }

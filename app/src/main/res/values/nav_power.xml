@@ -13,7 +13,9 @@
     <string name="saver_minutes" translatable="false">%1$d min</string>
     <string name="saver_limit" translatable="false">Limit %1$s</string>
     <string name="saver_rate" translatable="false">Navigation refresh rate</string>
-    <string name="saver_rate_hint" translatable="false">Lower rates save battery but look less smooth. The screen itself goes no lower than its slowest rate, often 60 Hz; below that the map draws less often.</string>
+    <string name="saver_rate_hint" translatable="false">Lower rates save battery but look less smooth. Rates your screen does not have are grayed out.</string>
+    <string name="saver_black_rate" translatable="false">Power saving screen refresh rate</string>
+    <string name="saver_black_rate_hint" translatable="false">Automatic is 30 Hz, with the map drawn 20 times a second.</string>
     <string name="saver_rate_own" translatable="false">Automatic</string>
     <string name="saver_hz" translatable="false">%1$d Hz</string>
 </resources>

@@ -41,7 +41,7 @@ import org.maplibre.geojson.Point
  */
 internal object NavSaverMap {
     const val ROUTE = "#FFFFFF"
-    /** Google draws its own at about this many frames a second. */
+    /** Google draws its own at about this many frames a second. A chosen rate replaces it. */
     const val FPS = 20
     private const val ROAD = "#303030"
     private const val BUBBLE = 0xFF484848.toInt()
