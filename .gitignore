@@ -48,3 +48,6 @@ core/libs/*.jar
 # Python bytecode
 __pycache__/
 *.pyc
+
+# fork: private assistant notes
+CLAUDE.local.md
