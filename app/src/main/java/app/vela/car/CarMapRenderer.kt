@@ -754,7 +754,7 @@ class CarMapRenderer(
                 // main thread and lands by the next fix; this collector never waits on it.
                 // Read in a free drive too ([signMoving]), so the sign shows beside the car's lists
                 // while the car moves.
-                speedLimitKmh = if ((navigating() || driveScreen || signMoving) && app.vela.ui.SpeedDisplay.on.value) // hidden: no lookup either
+                speedLimitKmh = if ((navigating() || driveScreen || signMoving) && app.vela.ui.SpeedDisplay.shown(navigating())) // hidden: no lookup either; fork: a switch each
                     CarRoadLimit.at(here)
                 else null
                 // The route's lights, signs and cameras: the phone controller's through CarBridge, or
@@ -1980,7 +1980,7 @@ class CarMapRenderer(
             runCatching { drawPuck(canvas, proj, camUsed, tiltUsed, here) }
             // The speed badge on the drive screen, the map-only landing and in a free drive, unless
             // Settings > Navigation "Show speed and speed limit" is off (issue #625).
-            if ((state.navigating || driveScreen || signMoving) && app.vela.ui.SpeedDisplay.on.value) runCatching { drawSpeed(canvas) }
+            if ((state.navigating || driveScreen || signMoving) && app.vela.ui.SpeedDisplay.shown(state.navigating)) runCatching { drawSpeed(canvas) } // fork
             if (state.navigating) runCatching { drawRoadName(canvas) }
             runCatching { drawAttribution(canvas) }
         } finally {
@@ -2000,7 +2000,7 @@ class CarMapRenderer(
         if (!state.navigating) resultPins.forEachIndexed { i, at -> runCatching { drawResultPin(canvas, proj, at, i + 1) } }
         drawRouteBarIfOn(canvas, state)
         runCatching { drawPuck(canvas, proj, cam.bearing, cam.tilt, here) }
-        if ((state.navigating || driveScreen || signMoving) && app.vela.ui.SpeedDisplay.on.value) runCatching { drawSpeed(canvas) }
+        if ((state.navigating || driveScreen || signMoving) && app.vela.ui.SpeedDisplay.shown(state.navigating)) runCatching { drawSpeed(canvas) } // fork
         if (state.navigating) runCatching { drawRoadName(canvas) }
         runCatching { drawAttribution(canvas) }
     }

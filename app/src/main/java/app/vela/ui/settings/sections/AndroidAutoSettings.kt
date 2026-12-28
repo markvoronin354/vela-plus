@@ -88,7 +88,7 @@ internal fun AndroidAutoSettingsScreen(onBack: () -> Unit) {
             )
             // The car's own speed badge, off by default since the car has a speedometer. Shown
             // while Navigation > Show speed and speed limit is on, which governs the car's badge too.
-            if (app.vela.ui.SpeedDisplay.on.value) {
+            if (app.vela.ui.SpeedDisplay.on.value || app.vela.ui.SpeedDisplay.browseOn.value) { // fork
                 GroupDivider()
                 ToggleRow(
                     label = stringResource(R.string.settings_car_speed),

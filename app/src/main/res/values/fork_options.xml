@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fork_speed_browse" translatable="false">On the home map</string>
+    <string name="fork_speed_browse_hint" translatable="false">While you move without a route, and in driving mode. The car screen follows it too.</string>
+    <string name="fork_speed_nav" translatable="false">While navigating</string>
+    <string name="fork_speed_nav_hint" translatable="false">On the phone and on the car screen.</string>
+</resources>

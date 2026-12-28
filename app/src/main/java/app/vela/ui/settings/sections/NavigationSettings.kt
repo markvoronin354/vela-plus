@@ -448,14 +448,22 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
         // The speed + limit badge, phone and car (issue #625). On by default; a dash that shows
         // both already makes it clutter. The car-only switches are on the Android Auto page.
         GroupDivider()
+        // fork: a switch for the home map and one for navigation
+        app.vela.ui.settings.SubHead(stringResource(R.string.settings_speed_display))
         ToggleRow(
-            label = stringResource(R.string.settings_speed_display),
+            label = stringResource(R.string.fork_speed_browse),
+            checked = app.vela.ui.SpeedDisplay.browseOn.value,
+            onCheckedChange = { app.vela.ui.SpeedDisplay.setBrowse(context, it) },
+            hint = stringResource(R.string.fork_speed_browse_hint),
+        )
+        ToggleRow(
+            label = stringResource(R.string.fork_speed_nav),
             checked = app.vela.ui.SpeedDisplay.on.value,
             onCheckedChange = {
                 app.vela.ui.SpeedDisplay.set(context, it)
                 vm.refreshUpcomingSpeedLimit()
             },
-            hint = stringResource(R.string.settings_speed_display_hint),
+            hint = stringResource(R.string.fork_speed_nav_hint),
         )
         if (app.vela.ui.SpeedDisplay.on.value) {
             val upcomingOn = app.vela.ui.SpeedDisplay.upcomingOn.value

@@ -2725,7 +2725,7 @@ private fun BoxScope.NavCorner(
             .padding(start = if (landscapeChrome) besideStart else 16.dp, bottom = if (landscapeChrome) 16.dp else navBarClearance),
     )
     val drivingBox = drivingBar && state.myLocation != null
-    if (!navAway && app.vela.ui.SpeedDisplay.on.value && (((state.navigating && !state.showSteps && !state.editingStops) && state.mySpeed != null) || movingFree || drivingBox)) {
+    if (!navAway && app.vela.ui.SpeedDisplay.shown(state.navigating) /* fork */ && (((state.navigating && !state.showSteps && !state.editingStops) && state.mySpeed != null) || movingFree || drivingBox)) {
         SpeedWidget(
             speedMps = state.mySpeed,
             limitKmh = postedLimitKmh,
@@ -6993,7 +6993,7 @@ private fun androidx.compose.foundation.layout.BoxScope.ScaleBarReader(
  * empty corner (issue #848). The credit may never hide: the ODbL wants it in every map state.
  */
 private fun speedBoxLift(movingFree: Boolean): androidx.compose.ui.unit.Dp =
-    if (movingFree && app.vela.ui.SpeedDisplay.on.value) SPEED_BOX_LIFT_DP else 0.dp
+    if (movingFree && app.vela.ui.SpeedDisplay.browseOn.value) SPEED_BOX_LIFT_DP else 0.dp // fork
 
 /**
  * Route and nav chrome in landscape is a LEFT column (issue #297): width-capped to the side panel
