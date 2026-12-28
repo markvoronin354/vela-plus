@@ -13,6 +13,8 @@
     <string name="fork_driving_shortcut" translatable="false">Driving shortcut</string>
     <string name="fork_driving_shortcut_hint" translatable="false">Touch and hold the app icon to start driving mode without a destination.</string>
     <string name="fork_nav_buttons" translatable="false">Floating navigation buttons</string>
+    <string name="fork_nav_compass" translatable="false">Compass</string>
+    <string name="fork_nav_compass_hint" translatable="false">Tap it in a drive to switch between north up and your direction.</string>
     <string name="fork_nav_overview" translatable="false">Route overview</string>
     <string name="fork_nav_sound" translatable="false">Sound</string>
     <string name="fork_nav_pause" translatable="false">Pause</string>

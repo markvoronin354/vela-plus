@@ -54,6 +54,7 @@ object ForkOptions {
     /** Bottom sheets and the drive's bar as cards clear of the screen's edges. */
     val floating = ForkSwitch("fork_floating", true)
     val drivingShortcut = ForkSwitch("fork_driving_shortcut", true)
+    val navCompass = ForkSwitch("fork_nav_compass", true)
     val navOverview = ForkSwitch("fork_nav_overview", true)
     val navSound = ForkSwitch("fork_nav_sound", true)
     val navPause = ForkSwitch("fork_nav_pause", true)
@@ -63,7 +64,7 @@ object ForkOptions {
     val mapReport = ForkSwitch("fork_report_button", true)
 
     fun init(c: Context) {
-        listOf(sortNearest, fillArrows, fastScreen, floating, drivingShortcut, navOverview, navSound, navPause, navSearch, navReport, mapLocate, mapReport).forEach { it.init(c) }
+        listOf(sortNearest, fillArrows, fastScreen, floating, drivingShortcut, navCompass, navOverview, navSound, navPause, navSearch, navReport, mapLocate, mapReport).forEach { it.init(c) }
         NavBarPick.init(c)
         DrivingShortcut.sync(c)
     }
@@ -135,6 +136,7 @@ internal fun NavButtonRows() {
     // The one on the navigation bar does not float, whatever its switch says.
     val onBar = NavBarPick.now()
     fun hint(pick: NavPick, own: Int? = null) = if (onBar == pick) R.string.fork_nav_on_bar else own
+    ForkRow(ForkOptions.navCompass, R.string.fork_nav_compass, R.string.fork_nav_compass_hint)
     ForkRow(ForkOptions.navOverview, R.string.fork_nav_overview, hint(NavPick.OVERVIEW))
     ForkRow(ForkOptions.navSound, R.string.fork_nav_sound, hint(NavPick.SOUND))
     ForkRow(ForkOptions.navPause, R.string.fork_nav_pause, hint(NavPick.PAUSE, R.string.fork_nav_pause_hint))

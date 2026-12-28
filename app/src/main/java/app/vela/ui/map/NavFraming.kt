@@ -742,7 +742,7 @@ internal class NavFramer {
             if (speedOn) NavChromeEdges.speedRightPx / d else 0f,
             if (speedOn) NavChromeEdges.speedTopPx / d else 0f,
             if (fabTop > 0) mapWidthPx / d - NAV_FAB_COLUMN_DP.value else 0f,
-            if (fabTop > 0) (fabTop / d - COMPASS_STEP_DP).coerceAtLeast(1f) else 0f,
+            if (fabTop > 0) (fabTop / d - if (app.vela.ui.ForkOptions.navCompass.on.value) COMPASS_STEP_DP else 0f).coerceAtLeast(1f) else 0f,
             NavFraming.ARROW_HALF_PX * app.vela.ui.PuckStyle.phoneScale() / d + NavFraming.MARGIN_DP.toFloat(),
             (belowPx / d + NavFraming.MARGIN_DP).toFloat(),
             if (mode == app.vela.ui.RoadLabel.PUCK && pillW > 0) pillW / 2.0 / d else 0.0,
