@@ -1132,8 +1132,8 @@ fun NavControls(
     maxLift: androidx.compose.ui.unit.Dp? = null,
     // The road you are on, shown in the handle row instead of the floating pill (issue #553).
     roadName: String? = null,
-    // Pause in the bar's right slot; null leaves the slot as it was.
-    onPause: (() -> Unit)? = null,
+    // fork: the button in the bar's right slot; null leaves the slot as it was.
+    barButton: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val dark = isAppInDarkTheme()
@@ -1213,7 +1213,7 @@ fun NavControls(
             showListButton = showListButton,
             handleUp = true,
             roadName = roadName,
-            onPause = onPause,
+            barButton = barButton,
         )
         // The well the drag opens under the figures: exactly the lift tall, clipped, holding the
         // step rows at the sheet's own list padding so they do not move at the handover. Read in
@@ -1251,30 +1251,36 @@ fun NavBarButton(onClick: () -> Unit, filled: Boolean = false, end: Boolean = fa
     ) { content() }
 }
 
-/** A button floating over the nav map: a black circle with a white glyph, which reads on any
- *  map; with wallpaper colors turned on (Settings > Appearance) it takes the theme's instead. */
+/** A button floating over the nav map, in the bottom bar's colors (fork: under wallpaper colors too). */
 @Composable
-fun NavFab(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val themed = app.vela.ui.theme.wallpaperColorsInUse()
+fun NavFab(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) = NoTint {
+    val look = navFabLook()
     androidx.compose.material3.FloatingActionButton(
         onClick = onClick, modifier = modifier, shape = androidx.compose.foundation.shape.CircleShape,
-        // Off wallpaper colors the buttons wear what the bar wears: white in the light theme, near black in the dark ones.
-        containerColor = if (themed) MaterialTheme.colorScheme.primaryContainer else navBarLook().bg,
-        contentColor = if (themed) MaterialTheme.colorScheme.onPrimaryContainer else navBarLook().ink,
+        containerColor = look.bg, contentColor = look.ink,
     ) { content() }
 }
 
+/** Fork: the colors of a drive's floating buttons, for [NavFab], [NavRecenterPill] and the compass. */
+data class NavFabLook(val bg: Color, val ink: Color)
+
+@Composable
+fun navFabLook(): NavFabLook = navBarLook().let { NavFabLook(it.bg, it.ink) }
+
+/** Fork: Material tints a raised button whose color is the theme's surface, which turned these blue beside the bar. */
+@Composable
+private fun NoTint(content: @Composable () -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTonalElevationEnabled provides false, content = content)
+
 /** Google's Re-center: a labeled pill at the bottom left while the camera is away from the car. */
 @Composable
-fun NavRecenterPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val themed = app.vela.ui.theme.wallpaperColorsInUse()
+fun NavRecenterPill(onClick: () -> Unit, modifier: Modifier = Modifier) = NoTint {
+    val look = navFabLook() // fork
     androidx.compose.material3.ExtendedFloatingActionButton(
         onClick = onClick,
         modifier = modifier.dpadHighlight(androidx.compose.foundation.shape.CircleShape),
         shape = androidx.compose.foundation.shape.CircleShape,
-        // Off wallpaper colors the buttons wear what the bar wears: white in the light theme, near black in the dark ones.
-        containerColor = if (themed) MaterialTheme.colorScheme.primaryContainer else navBarLook().bg,
-        contentColor = if (themed) MaterialTheme.colorScheme.onPrimaryContainer else navBarLook().ink,
+        containerColor = look.bg, contentColor = look.ink,
     ) {
         Icon(SymOutlined.Navigation, contentDescription = null, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(8.dp))
@@ -1322,10 +1328,9 @@ fun NavBarTop(
     showListButton: Boolean,
     handleUp: Boolean,
     roadName: String? = null,
-    // Pause in the bar's right slot (user 2026-09-18). Null keeps the slot empty, which is what a
-    // touch phone had there: a 54 dp spacer holding the figures centered against End. The list
-    // button still wins the slot when it is asked for.
-    onPause: (() -> Unit)? = null,
+    // fork: the button in the bar's right slot. Null keeps the slot empty, a spacer holding the
+    // figures centered against End.
+    barButton: (@Composable () -> Unit)? = null,
 ) {
     val dark = isAppInDarkTheme()
     // The bar surface is OLED black (see NavControls), so the handle chevron and
@@ -1471,19 +1476,9 @@ fun NavBarTop(
                     Icon(Sym.List, contentDescription = stringResource(R.string.nav_steps), modifier = Modifier.size(26.dp))
                 }
             }
-            if (showListButton && onPause != null) Spacer(Modifier.width(6.dp))
-            if (onPause != null) {
-                // Paused, it fills like End does: the bar already says "Paused" beside the figures,
-                // and the control that put the drive on hold should look held.
-                NavBarButton(onClick = onPause, filled = paused) {
-                    Icon(
-                        if (paused) Sym.PlayArrow else Sym.Pause,
-                        contentDescription = stringResource(if (paused) R.string.nav_resume else R.string.nav_pause),
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-            }
-            if (!showListButton && onPause == null) {
+            if (showListButton && barButton != null) Spacer(Modifier.width(6.dp))
+            barButton?.invoke() // fork: any of the drive's buttons (NavBarPick)
+            if (!showListButton && barButton == null) {
                 Spacer(Modifier.size(54.dp)) // keeps the figures centered against the End button
             }
         }
@@ -1829,7 +1824,7 @@ fun NavVoiceButton(
             open = false
         }
     }
-    val themed = app.vela.ui.theme.wallpaperColorsInUse()
+    val look = navFabLook() // fork
     val alertsOnly = app.vela.ui.VoiceAlertsOnly.on.value
     // A pick by keypad removes the focused choice with the slide-out, so focus comes back to the
     // button instead of jumping to the turn card.
@@ -1838,8 +1833,8 @@ fun NavVoiceButton(
         VoiceSlideOut(
             open = open,
             muted = muted,
-            color = if (themed) MaterialTheme.colorScheme.primaryContainer else navBarLook().bg,
-            contentColor = if (themed) MaterialTheme.colorScheme.onPrimaryContainer else navBarLook().ink,
+            color = look.bg,
+            contentColor = look.ink,
             onVoice = onVoice,
         ) { open = false; runCatching { buttonFocus.requestFocus() } }
         NavFab(

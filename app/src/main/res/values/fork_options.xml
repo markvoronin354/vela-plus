@@ -12,10 +12,15 @@
     <string name="fork_floating_hint" translatable="false">Sheets and the navigation bar float over the map as rounded cards.</string>
     <string name="fork_driving_shortcut" translatable="false">Driving shortcut</string>
     <string name="fork_driving_shortcut_hint" translatable="false">Touch and hold the app icon to start driving mode without a destination.</string>
-    <string name="fork_nav_buttons" translatable="false">Navigation buttons</string>
+    <string name="fork_nav_buttons" translatable="false">Floating navigation buttons</string>
     <string name="fork_nav_overview" translatable="false">Route overview</string>
     <string name="fork_nav_sound" translatable="false">Sound</string>
-    <string name="fork_nav_sound_hint" translatable="false">Always shown when it is also the pause button.</string>
+    <string name="fork_nav_pause" translatable="false">Pause</string>
+    <string name="fork_nav_pause_hint" translatable="false">Always shown while the drive is paused.</string>
+    <string name="fork_nav_on_bar" translatable="false">On the navigation bar now, so it does not float.</string>
+    <string name="fork_bar_button" translatable="false">Button on the navigation bar</string>
+    <string name="fork_bar_button_hint" translatable="false">It moves from the side of the map to the bar.</string>
+    <string name="fork_bar_none" translatable="false">None</string>
     <string name="fork_nav_search" translatable="false">Search along the route</string>
     <string name="fork_nav_report" translatable="false">Add a report</string>
     <string name="fork_nav_report_hint" translatable="false">Also in driving mode.</string>

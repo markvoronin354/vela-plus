@@ -63,6 +63,7 @@ import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
@@ -1082,8 +1083,8 @@ fun VelaMapView(
     // ~390 dp tall, so four 56 dp buttons reach the status bar and sat right on it (user
     // 2026-09-19). Step the compass in by the column's width so the two cannot meet, whatever the
     // stack currently holds.
-    // The drive compass under the drive's column: a 48 dp view whose center is on the buttons' line.
-    val compassRightPx = with(density) { (if (navMode && navFabTopPx.intValue > 0) MAP_BUTTON_CENTER_DP - 24.dp else if (navMode && landscapeNow) 8.dp + NAV_FAB_COLUMN_DP else 8.dp).roundToPx() }
+    // fork: the drive compass over the drive's column: its image makes it 56 dp across, with its center on the buttons' line.
+    val compassRightPx = with(density) { (if (navMode && navFabTopPx.intValue > 0) MAP_BUTTON_CENTER_DP - 28.dp else if (navMode && landscapeNow) 8.dp + NAV_FAB_COLUMN_DP else 8.dp).roundToPx() }
     // Browsing, the zoom buttons ("Prefer buttons over swipes", or a D-pad) stand over the
     // bottom-right stack, and higher still while results are minimized. On a screen too short for
     // them and the compass (a landscape phone), the compass moves one column in, beside them. The
@@ -1105,7 +1106,8 @@ fun VelaMapView(
     // 48 dp across, so a fit keeps twice the center distance clear.
     val mapButtonsPx = with(density) { (MAP_BUTTON_CENTER_DP * 2).roundToPx() }
     val compassStock = remember { arrayOfNulls<android.graphics.drawable.Drawable>(1) }
-    val compassIsNav = remember { booleanArrayOf(false) }
+    val navFabLook = app.vela.ui.nav.navFabLook() // fork
+    val compassDress = remember { arrayOfNulls<app.vela.ui.nav.NavFabLook>(1) } // fork: null = the stock image
     val poiTap = rememberUpdatedState(onPoiTap)
     val openPlaceTap = rememberUpdatedState(onOpenPlaceTap)
     val mapTap = rememberUpdatedState(onMapTap)
@@ -5617,11 +5619,11 @@ fun VelaMapView(
         val browseStep = if (compassBesideZoom) with(density) { COMPASS_BESIDE_ZOOM_DP.roundToPx() } else 0
         map.uiSettings.setCompassMargins(0, compassTopPx, (if (navMode) compassRightPx else browseRight.coerceAtLeast(0) + browseStep) + sideNavRightPx, 0)
         // In a drive the compass wears the nav buttons' dress; browsing keeps the map's own.
-        val wantNavCompass = navMode
-        if (compassIsNav[0] != wantNavCompass) {
-            compassIsNav[0] = wantNavCompass
+        val wantDress = navFabLook.takeIf { navMode } // fork: drawn again when the theme changes
+        if (compassDress[0] != wantDress) {
+            compassDress[0] = wantDress
             runCatching {
-                if (wantNavCompass) map.uiSettings.setCompassImage(android.graphics.drawable.BitmapDrawable(context.resources, navCompassBitmap(context.resources.displayMetrics.density)))
+                if (wantDress != null) map.uiSettings.setCompassImage(android.graphics.drawable.BitmapDrawable(context.resources, navCompassBitmap(context.resources.displayMetrics.density, wantDress.bg.toArgb(), wantDress.ink.toArgb())))
                 else compassStock[0]?.let { map.uiSettings.setCompassImage(it) }
             }
         }
@@ -12726,19 +12728,19 @@ private fun hideRouteCopiesB(style: Style) {
     }
 }
 
-/** The compass as a nav button: the column's black circle, a red needle to north, white to south. */
-private fun navCompassBitmap(density: Float): Bitmap {
+/** The compass as a nav button: the column's circle ([bg]), a red needle to north, [ink] to south. */
+private fun navCompassBitmap(density: Float, bg: Int, ink: Int): Bitmap {
     val px = (56 * density).toInt()
     val b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
     val c = Canvas(b)
     val r = px / 2f
-    c.drawCircle(r, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF101214.toInt() })
+    c.drawCircle(r, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = bg })
     val half = px * 0.11f; val len = px * 0.27f
     fun tri(tipY: Float, col: Int) = c.drawPath(
         android.graphics.Path().apply { moveTo(r, tipY); lineTo(r - half, r); lineTo(r + half, r); close() },
         Paint(Paint.ANTI_ALIAS_FLAG).apply { color = col },
     )
-    tri(r - len, 0xFFEA4335.toInt()); tri(r + len, 0xFFFFFFFF.toInt())
-    c.drawCircle(r, r, px * 0.035f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF101214.toInt() })
+    tri(r - len, 0xFFEA4335.toInt()); tri(r + len, ink)
+    c.drawCircle(r, r, px * 0.035f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = bg })
     return b
 }

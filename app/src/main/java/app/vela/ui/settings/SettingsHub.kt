@@ -444,7 +444,7 @@ private val SEARCH_INDEX: List<Pair<Int, SettingsSection>> = listOf(
     R.string.settings_faster_auto to SettingsSection.NAVIGATION,
     R.string.settings_faster_auto_min to SettingsSection.NAVIGATION,
     R.string.settings_faster_offer_smaller to SettingsSection.NAVIGATION,
-    R.string.settings_pause_in_bar to SettingsSection.NAVIGATION,
+    R.string.fork_bar_button to SettingsSection.NAVIGATION, // fork
     R.string.settings_traffic_lights to SettingsSection.NAVIGATION,
     R.string.settings_nav_tap_places to SettingsSection.NAVIGATION,
     R.string.settings_vibrate_on_turns to SettingsSection.NAVIGATION,

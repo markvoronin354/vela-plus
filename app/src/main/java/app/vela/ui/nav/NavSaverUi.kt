@@ -201,7 +201,7 @@ internal fun NavPowerSettings() {
     )
     if (!NavSaver.on.value) return
     RateChoices(R.string.saver_black_rate, R.string.saver_black_rate_hint, rates, NavRefreshRate.blackHz.intValue) { NavRefreshRate.setBlack(context, it) }
-    ToggleRow(label = stringResource(R.string.saver_button), checked = NavSaver.button.value, onCheckedChange = { NavSaver.setButton(context, it) })
+    ToggleRow(label = stringResource(R.string.saver_button), hint = if (NavBarPick.now() == NavPick.SAVER) stringResource(R.string.fork_nav_on_bar) else null, checked = NavSaver.button.value, onCheckedChange = { NavSaver.setButton(context, it) })
     ToggleRow(label = stringResource(R.string.saver_speed), checked = NavSaver.speed.value, onCheckedChange = { NavSaver.setSpeed(context, it) })
     ToggleRow(
         label = stringResource(R.string.saver_near), hint = stringResource(R.string.saver_near_hint),

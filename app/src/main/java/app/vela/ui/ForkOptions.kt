@@ -22,6 +22,8 @@ import app.vela.core.google.GoogleAccount
 import app.vela.core.model.PlaceList
 import app.vela.reports.Reports
 import app.vela.ui.map.PoiIcons
+import app.vela.ui.nav.NavBarPick
+import app.vela.ui.nav.NavPick
 import app.vela.ui.settings.GroupDivider
 import app.vela.ui.settings.SettingsGroup
 import app.vela.ui.settings.SubHead
@@ -54,13 +56,15 @@ object ForkOptions {
     val drivingShortcut = ForkSwitch("fork_driving_shortcut", true)
     val navOverview = ForkSwitch("fork_nav_overview", true)
     val navSound = ForkSwitch("fork_nav_sound", true)
+    val navPause = ForkSwitch("fork_nav_pause", true)
     val navSearch = ForkSwitch("fork_nav_search", true)
     val navReport = ForkSwitch("fork_nav_report", true)
     val mapLocate = ForkSwitch("fork_map_locate", true)
     val mapReport = ForkSwitch("fork_report_button", true)
 
     fun init(c: Context) {
-        listOf(sortNearest, fillArrows, fastScreen, floating, drivingShortcut, navOverview, navSound, navSearch, navReport, mapLocate, mapReport).forEach { it.init(c) }
+        listOf(sortNearest, fillArrows, fastScreen, floating, drivingShortcut, navOverview, navSound, navPause, navSearch, navReport, mapLocate, mapReport).forEach { it.init(c) }
+        NavBarPick.init(c)
         DrivingShortcut.sync(c)
     }
 
@@ -128,10 +132,14 @@ internal fun ForkRow(option: ForkSwitch, label: Int, hint: Int? = null, changed:
 internal fun NavButtonRows() {
     GroupDivider()
     SubHead(stringResource(R.string.fork_nav_buttons))
-    ForkRow(ForkOptions.navOverview, R.string.fork_nav_overview)
-    ForkRow(ForkOptions.navSound, R.string.fork_nav_sound, R.string.fork_nav_sound_hint)
-    ForkRow(ForkOptions.navSearch, R.string.fork_nav_search)
-    if (Reports.possible()) ForkRow(ForkOptions.navReport, R.string.fork_nav_report, R.string.fork_nav_report_hint)
+    // The one on the navigation bar does not float, whatever its switch says.
+    val onBar = NavBarPick.now()
+    fun hint(pick: NavPick, own: Int? = null) = if (onBar == pick) R.string.fork_nav_on_bar else own
+    ForkRow(ForkOptions.navOverview, R.string.fork_nav_overview, hint(NavPick.OVERVIEW))
+    ForkRow(ForkOptions.navSound, R.string.fork_nav_sound, hint(NavPick.SOUND))
+    ForkRow(ForkOptions.navPause, R.string.fork_nav_pause, hint(NavPick.PAUSE, R.string.fork_nav_pause_hint))
+    ForkRow(ForkOptions.navSearch, R.string.fork_nav_search, hint(NavPick.SEARCH))
+    if (Reports.possible()) ForkRow(ForkOptions.navReport, R.string.fork_nav_report, hint(NavPick.REPORT, R.string.fork_nav_report_hint))
 }
 
 /** The browse map's four buttons, top to bottom as they stand. */

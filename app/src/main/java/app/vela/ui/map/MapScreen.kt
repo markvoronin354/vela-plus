@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -222,7 +223,7 @@ private const val PUCK_LABEL_GAP_PX = NavFraming.ARROW_BELOW_PX
 
 /** How far the OpenStreetMap credit lifts to clear the free-drive speed box, which sits in the same
  *  bottom-left corner: the box's height plus its 16 dp margin and a couple of dp of air. */
-private val SPEED_BOX_LIFT_DP = 78.dp
+private val SPEED_BOX_LIFT_DP = 96.dp // fork: the bigger box
 
 /** The nav FAB column: a stack of 56 dp buttons hard against the right edge with this much air
  *  outside it. VelaMapView steps MapLibre's compass in by [NAV_FAB_COLUMN_DP] in landscape so the
@@ -485,7 +486,7 @@ fun MapScreen(
     // silent choice between them meant the pause default never reached the people who asked for
     // buttons. A keypad-first phone keeps pause in the right-edge stack, where the key path is.
     val navListButton = app.vela.ui.PreferButtons.on.value || dpadFirst
-    val navPauseInBar = app.vela.ui.PauseInBar.on.value && !dpadFirst
+    val navBarPick = if (dpadFirst) app.vela.ui.nav.NavPick.NONE else app.vela.ui.nav.NavBarPick.now(state.replaying) // fork
     val mapDpad = remember { MapDpadController() }
     val mapEngagedState = remember { mutableStateOf(false) }
     var mapEngaged by mapEngagedState // arrows pan only while engaged (docs/dpad.md)
@@ -1550,6 +1551,11 @@ fun MapScreen(
         // re-center button joining the stack when panned away / previewing a step. Hidden
         // while the along-route results own the bottom slot, and while the step list is open
         // (the sheet reaches the turn banner; they would sit on top of it).
+        // fork: a second press on overview goes back to the follow (issue #631)
+        val navButtonActions = app.vela.ui.nav.NavButtonActions(
+            overview = { if (state.inNavOverview) { vm.recenterNav(); navRecenterTick++ } else { vm.navOverview(); navOverviewTick++ } },
+            search = { navSearchOpen = !navSearchOpen; if (!navSearchOpen) focusManager.clearFocus() },
+        )
         if (state.navigating && state.results.isEmpty() && !state.showSteps && !state.editingStops) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1568,51 +1574,7 @@ fun MapScreen(
                     .popIn()
                     .onGloballyPositioned { navFabTopPx.intValue = it.boundsInWindow().top.toInt() },
             ) {
-                // Whole-route overview (Google's fly-over): camera only, the drive keeps
-                // navigating; Re-center (above, it appears the moment this detaches the
-                // camera) glides straight back into the follow.
-                // A second press while the overview shows goes back to the follow (issue #631: it
-                // re-ran the fit, which read as the map jerking and then settling again).
-                if (app.vela.ui.ForkOptions.navOverview.on.value) app.vela.ui.nav.NavFab(
-                    onClick = {
-                        if (state.inNavOverview) { vm.recenterNav(); navRecenterTick++ }
-                        else { vm.navOverview(); navOverviewTick++ }
-                    },
-                    modifier = Modifier.dpadHighlight(CircleShape),
-                ) {
-                    if (state.inNavOverview) Icon(Sym.ZoomInMap, contentDescription = stringResource(R.string.mapscreen_recenter))
-                    else Icon(Sym.ZoomOutMap, contentDescription = stringResource(R.string.nav_overview))
-                }
-                // With pause in the bar, this slot is plain mute: one button, one meaning, no
-                // pop-out to reach past. Otherwise the two hold controls share one button here
-                // (tap opens, second tap pauses, long press mutes).
-                if (navPauseInBar) {
-                    // The glyph is the state; a tap opens the three voice choices (issue 735).
-                    if (app.vela.ui.ForkOptions.navSound.on.value) app.vela.ui.nav.NavVoiceButton(muted = state.voiceMuted, onVoice = vm::setVoiceMode) // fork: the if
-                } else {
-                    app.vela.ui.nav.NavHoldControls(
-                        paused = state.navPaused,
-                        muted = state.voiceMuted,
-                        onPause = vm::toggleNavPause,
-                        onVoice = vm::setVoiceMode,
-                    )
-                }
-                if (app.vela.ui.ForkOptions.navSearch.on.value) app.vela.ui.nav.NavFab(
-                    onClick = {
-                        // Three things have to line up for this panel to appear, and when it does
-                        // not the driver just sees a button that does nothing (user 2026-09-18).
-                        android.util.Log.d(
-                            "VelaNavSearch",
-                            "search FAB: opening=${!navSearchOpen} navigating=${state.navigating} " +
-                                "results=${state.results.size} steps=${state.showSteps} stops=${state.editingStops}",
-                        )
-                        navSearchOpen = !navSearchOpen
-                        if (!navSearchOpen) focusManager.clearFocus()
-                    },
-                    modifier = Modifier.dpadHighlight(CircleShape),
-                ) { Icon(Sym.Search, contentDescription = stringResource(R.string.place_search_along_route)) }
-                if (!state.replaying && app.vela.ui.ForkOptions.navReport.on.value) app.vela.reports.ReportNavButton() // fork
-                app.vela.ui.nav.NavSaverButton() // fork
+                app.vela.ui.nav.NavFloatingButtons(state, vm, navBarPick, navButtonActions) // fork: every button, and the one on the bar left out
             }
         }
 
@@ -1776,7 +1738,7 @@ fun MapScreen(
                         roadName = barRoadName(state),
                         // The sheet wears the bar's own top, so the control has to stay in the
                         // same place when the list is open.
-                        onPause = if (navPauseInBar) vm::toggleNavPause else null,
+                        barButton = app.vela.ui.nav.navBarSlot(state, vm, navBarPick, navButtonActions, close), // fork
                     )
                 } else null,
                 maneuvers = state.activeRoute?.maneuvers ?: emptyList(),
@@ -1908,7 +1870,7 @@ fun MapScreen(
                     },
                     traffic = state.etaTraffic,
                     showListButton = navListButton,
-                    onPause = if (navPauseInBar) vm::toggleNavPause else null,
+                    barButton = app.vela.ui.nav.navBarSlot(state, vm, navBarPick, navButtonActions), // fork
                     // Measured AFTER the padding → the bar surface itself; navBarClearance adds the
                     // padding + gap back. Everything stacked above the bar keys off this.
                     modifier = Modifier.onGloballyPositioned {
@@ -6846,6 +6808,7 @@ private fun SpeedWidget(
     val overColor = Color(0xFFE8514A)
     val signInk = Color(0xFF202124)
 
+    // fork: sized after Google Maps' box (55 by 60 dp without a limit), to be read at a glance.
     // ONE rounded rectangle in both states (user 2026-07-14): without a posted limit it's a
     // snug box around just the speed, and when a limit is known the box simply WIDENS as the
     // sign joins it - the same surface growing, never a second widget or a shape change.
@@ -6859,8 +6822,8 @@ private fun SpeedWidget(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+            modifier = Modifier.defaultMinSize(minWidth = 56.dp, minHeight = 60.dp).padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
             if (limitDisp != null) {
                 // The American rectangle in the US, the red ring elsewhere, the UK's miles included.
@@ -6874,28 +6837,28 @@ private fun SpeedWidget(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                         ) {
-                            Text("SPEED", color = Color(0xFF3C4043), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, lineHeight = 8.sp)
-                            Text("LIMIT", color = Color(0xFF3C4043), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, lineHeight = 8.sp)
-                            Text("$limitDisp", color = if (over) overColor else signInk, fontSize = 19.sp, fontWeight = FontWeight.Bold, lineHeight = 21.sp)
+                            Text("SPEED", color = Color(0xFF3C4043), fontSize = 9.sp, fontWeight = FontWeight.SemiBold, lineHeight = 10.sp)
+                            Text("LIMIT", color = Color(0xFF3C4043), fontSize = 9.sp, fontWeight = FontWeight.SemiBold, lineHeight = 10.sp)
+                            Text("$limitDisp", color = if (over) overColor else signInk, fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 27.sp)
                         }
                     }
                 } else {
                     Surface(
                         shape = CircleShape,
                         color = Color.White,
-                        border = BorderStroke(3.5.dp, Color(0xFFD32F2F)),
-                        modifier = Modifier.size(42.dp),
+                        border = BorderStroke(5.dp, Color(0xFFD32F2F)),
+                        modifier = Modifier.size(60.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("$limitDisp", color = if (over) overColor else signInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Text("$limitDisp", color = if (over) overColor else signInk, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
             UpcomingSpeedBadge(upcomingLimitKmh, upcomingDistM, limitDisp, app.vela.core.nav.RegionRules.rectangleSpeedSign(app.vela.ui.Units.region, imperial), dark)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("$value", fontSize = 25.sp, fontWeight = FontWeight.Bold, lineHeight = 27.sp, color = if (over) overColor else SheetPalette.ink(dark))
-                Text(unit, fontSize = 9.sp, color = SheetPalette.dim(dark), lineHeight = 10.sp)
+                Text("$value", fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 29.sp, color = if (over) overColor else SheetPalette.ink(dark))
+                Text(unit, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = SheetPalette.dim(dark), lineHeight = 13.sp)
             }
         }
     }
@@ -6925,9 +6888,9 @@ private fun UpcomingSpeedBadge(
                 Text(
                     "$upcomingDisp",
                     color = signInk,
-                    fontSize = 13.sp,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
-                    lineHeight = 15.sp,
+                    lineHeight = 21.sp,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
@@ -6936,14 +6899,14 @@ private fun UpcomingSpeedBadge(
                 shape = CircleShape,
                 color = Color.White,
                 border = BorderStroke(2.5.dp, Color(0xFFD32F2F)),
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(38.dp),
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Text("$upcomingDisp", color = signInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("$upcomingDisp", color = signInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
-        Text(upcomingDistText, fontSize = 9.sp, color = SheetPalette.dim(dark), lineHeight = 10.sp)
+        Text(upcomingDistText, fontSize = 12.sp, color = SheetPalette.dim(dark), lineHeight = 13.sp)
     }
 }
 

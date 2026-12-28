@@ -87,6 +87,7 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
         }
 
         app.vela.ui.nav.NavPowerSettings() // fork
+        app.vela.ui.nav.NavBarPickRows() // fork
         app.vela.ui.NavButtonRows() // fork
         GroupDivider() // fork
         app.vela.ui.ForkRow(app.vela.ui.ForkOptions.drivingShortcut, R.string.fork_driving_shortcut, R.string.fork_driving_shortcut_hint) { app.vela.ui.DrivingShortcut.sync(it) } // fork
@@ -275,17 +276,7 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
                 )
             }
         }
-        GroupDivider()
-        ToggleRow(
-            label = stringResource(R.string.settings_pause_in_bar),
-            checked = app.vela.ui.PauseInBar.on.value,
-            onCheckedChange = { app.vela.ui.PauseInBar.set(context, it) },
-            // With Prefer buttons on the bar carries the step-list button as well, so say so.
-            hint = stringResource(
-                if (app.vela.ui.PreferButtons.on.value) R.string.settings_pause_in_bar_hint_buttons
-                else R.string.settings_pause_in_bar_hint
-            ),
-        )
+        // fork: "Pause button on the navigation bar" is NavBarPickRows above
         }
         Spacer(Modifier.height(12.dp))
         SettingsGroup {
