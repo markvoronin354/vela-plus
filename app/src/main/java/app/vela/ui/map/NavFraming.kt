@@ -558,8 +558,8 @@ internal object NavChromeEdges {
  * frame is adopted at once. Called every following frame; no allocation.
  */
 internal class NavFramer {
-    var pad = NavFraming.DEFAULT_PAD
-        private set
+    private var framePad = NavFraming.DEFAULT_PAD // fork: the small window has its own (PipView)
+    val pad: Double get() = PipView.pad(framePad)
     var zoomOffset = 0.0
         private set
 
@@ -653,8 +653,8 @@ internal class NavFramer {
         seen.copyInto(adopted)
         adoptedOnce = true
         epoch++
-        val changed = abs(f.pad - pad) > 1e-6 || abs(f.zoomOffset - zoomOffset) > 1e-6
-        pad = f.pad
+        val changed = abs(f.pad - framePad) > 1e-6 || abs(f.zoomOffset - zoomOffset) > 1e-6
+        framePad = f.pad
         zoomOffset = f.zoomOffset
         chromeTopPx = topPx.coerceAtLeast(0f).toDouble()
         chromeBottomPx = turnBottomPx.coerceAtLeast(0f).toDouble()

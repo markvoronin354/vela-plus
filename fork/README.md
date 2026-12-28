@@ -43,6 +43,12 @@ Vela with a signed-in Google account. Builds as its own app (`dev.wayfinder.vela
 - "Power saving screen" is laid out as Google Maps' own: a black map with gray roads and a white route (`NavSaverMap`), the turn and trip in white on it (`NavSaverScreen`). Its style is loaded anew on opening and closing, layers it does not want are hidden by minimum zoom, and the map lies over the drive's buttons meanwhile. It has its own "Power saving screen refresh rate", apart from navigation's, and draws at it; with Automatic it asks for 30 Hz and draws at 20.
 - It opens from the moon button, when the screen goes off in a drive, or after a chosen time without a touch. "Show the map near turns" uses the same distance as Vela's turn wake.
 
+## Mini map (`app.vela.ui.map.PipView`)
+
+- A drive's picture-in-picture window follows Google Maps': flat, zoomed out, a small arrow, no street bubbles, and one bar along the bottom with the turn, its road and the arrival time. The bar takes the turn card's colors from the theme. "Turn card in the mini map" (off here) brings back Vela's two cards.
+- A parked car's camera is aimed again when the window changes size, or the arrow stays outside it.
+- The window closes when the drive ends (`MainActivity`).
+
 ## Small options (`app.vela.ui.ForkOptions`)
 
 - Search: results start nearest first, and the arrows on suggestions are off. An opened list keeps its own order.

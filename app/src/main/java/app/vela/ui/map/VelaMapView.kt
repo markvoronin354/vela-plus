@@ -4018,12 +4018,12 @@ fun VelaMapView(
                     navPuck.framer.track(android.os.SystemClock.uptimeMillis(), context, cam.width.toInt(), cam.height.toInt(), navBarTopHolder.value, navNorthUpHolder.value)
                     val navPad = navPuck.framer.pad
                     // Tilt: north-up = flat; else a shove-set override wins over the 55 default.
-                    val tiltWanted = when {
+                    val tiltWanted = if (app.vela.ui.PipMode.active.value) 0.0 else when { // fork: flat in the small window
                         navNorthUpHolder.value -> 0.0
                         !navUserTilt[0].isNaN() -> navUserTilt[0]
                         else -> 55.0
                     }
-                    val speedZoom = NavFraming.zoom(18.5 - (navZoomSpeed[0] / 30f) * (18.5 - 15.8), navPuck.framer.zoomOffset) // even closer default (user 2026-07-15, was 18.0-15.5); speed still zooms out
+                    val speedZoom = PipView.zoom(NavFraming.zoom(18.5 - (navZoomSpeed[0] / 30f) * (18.5 - 15.8), navPuck.framer.zoomOffset), navZoomSpeed[0]) /* fork: PipView */ // even closer default (user 2026-07-15, was 18.0-15.5); speed still zooms out
                     // MapLibre holds the pitch under a ceiling set by the top padding (SPEC 4.7, Tilt):
                     // the camera then sits below the eased target. The turn framing takes the tilt
                     // the camera really holds, or it zooms in for ground the rows never reach.
@@ -4102,7 +4102,8 @@ fun VelaMapView(
                     camState[0] += (pt.lat - camState[0]) * kPos
                     camState[1] += (pt.lng - camState[1]) * kPos
                     // Back on the car: the cross-street bubbles hidden for the free camera return.
-                    if (detachedBubblesHidden.isNotEmpty()) {
+                    if (app.vela.ui.PipMode.active.value) PipView.hideBubbles(style, listOf(NAV_ROADLABEL_LAYER, NAV_ROADLABEL_MINOR_LAYER, NAV_ROADLABEL_FADE_LAYER), detachedBubblesHidden) // fork
+                    else if (detachedBubblesHidden.isNotEmpty()) {
                         runCatching { detachedBubblesHidden.forEach { id -> style.getLayer(id)?.setProperties(PropertyFactory.visibility(Property.VISIBLE)) } }
                         detachedBubblesHidden.clear()
                     }
@@ -4555,11 +4556,12 @@ fun VelaMapView(
                 // engaged puck uses, so the 3D models do not fall back to the flat symbol.
                 val cam = mapRef
                 val nowMs = android.os.SystemClock.uptimeMillis()
+                if (cam != null && PipView.resized(cam.height.toInt())) lastNavTarget = null // fork: aim again in the new window
                 if (cam != null && !hidden && navFollowingHolder.value && navStartTilting[0] && !scaling[0] && !shoving[0] && !twoDown[0] &&
                     nowMs >= preEngageAnimUntil[0]
                 ) {
                     val want = if (navNorthUpHolder.value) 0.0
-                        else 55.0 * (1.0 - kotlin.math.exp(-(nowMs - navStartCutMs[0]) / 1000.0 / NAV_START_TILT_TAU_S))
+                        else PipView.tilt(55.0) * (1.0 - kotlin.math.exp(-(nowMs - navStartCutMs[0]) / 1000.0 / NAV_START_TILT_TAU_S))
                     if (kotlin.math.abs(cam.cameraPosition.tilt - want) > 0.05) {
                         cam.moveCamera(CameraUpdateFactory.tiltTo(want))
                         idleFrames = 0
@@ -6229,16 +6231,16 @@ fun VelaMapView(
                         lastNavBearing = brg
                         val rawSp = (mySpeed ?: 0f).coerceIn(0f, 30f)
                         navZoomSpeed[0] += (rawSp - navZoomSpeed[0]) * 0.3f
-                        val speedZoom = NavFraming.zoom(18.5 - (navZoomSpeed[0] / 30f) * (18.5 - 15.8), navPuck.framer.zoomOffset) // even closer default (user 2026-07-15, was 18.0-15.5); speed still zooms out
+                        val speedZoom = PipView.zoom(NavFraming.zoom(18.5 - (navZoomSpeed[0] / 30f) * (18.5 - 15.8), navPuck.framer.zoomOffset), navZoomSpeed[0]) /* fork: PipView */ // even closer default (user 2026-07-15, was 18.0-15.5); speed still zooms out
                         // The same zoom to the next turn as the ticker's, so a reroute does not
                         // zoom in while the car is off the line and back out when it is on the new one.
                         val zoom = when {
                             !navUserZoom[0].isNaN() -> navUserZoom[0]
                             app.vela.ui.ZoomToTurn.on.value ->
-                                NavFraming.withTurn(speedZoom, navPuck.framer.turnZoom(context, map.width.toInt(), map.height.toInt(), loc, if (navTiltCeiling[0].isNaN()) 55.0 else minOf(55.0, navTiltCeiling[0]), if (app.vela.ui.ZoomToTurn.turn.value) Double.NaN else brg.toDouble(), navNorthUpOn), NavFraming.turnFloor())
+                                NavFraming.withTurn(speedZoom, navPuck.framer.turnZoom(context, map.width.toInt(), map.height.toInt(), loc, PipView.tilt(if (navTiltCeiling[0].isNaN()) 55.0 else minOf(55.0, navTiltCeiling[0])), if (app.vela.ui.ZoomToTurn.turn.value) Double.NaN else brg.toDouble(), navNorthUpOn), NavFraming.turnFloor())
                             else -> speedZoom
                         }
-                        val preTilt = NavFraming.tiltAt(zoom, 55.0) // flatter when that zoom is far out
+                        val preTilt = NavFraming.tiltAt(zoom, PipView.tilt(55.0)) // flatter when that zoom is far out
                         val now = android.os.SystemClock.uptimeMillis()
                         if (navStartCutMs[0] == 0L) {
                             // Google's start: cut straight to the car at street zoom, flat, then
@@ -6520,6 +6522,7 @@ fun VelaMapView(
                 .graphicsLayer {
                     translationX = puckOverlayX.floatValue - sizePx / 2f
                     translationY = puckOverlayY.floatValue - sizePx / 2f
+                    scaleX = PipView.puckScale; scaleY = PipView.puckScale // fork
                 }
                 .size(with(density) { sizePx.toDp() }),
         ) {
@@ -6540,7 +6543,7 @@ fun VelaMapView(
                 .graphicsLayer {
                     translationX = puckOverlayX.floatValue - sizePx / 2f
                     translationY = puckOverlayY.floatValue - sizePx / 2f
-                    scaleY = puckOverlaySquash.floatValue
+                    scaleX = PipView.puckScale; scaleY = puckOverlaySquash.floatValue * PipView.puckScale // fork
                 }
                 // Inner layer: the heading, relative to the camera (the map rotates under it).
                 .graphicsLayer { rotationZ = puckOverlayRot.floatValue }

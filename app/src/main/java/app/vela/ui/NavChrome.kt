@@ -120,7 +120,7 @@ object PipTurnCard {
     val on = mutableStateOf(true)
 
     fun init(context: Context) {
-        on.value = prefs(context).getBoolean(KEY, true)
+        on.value = prefs(context).getBoolean(KEY, false) // fork: Google's bar is the default
     }
 
     fun set(context: Context, value: Boolean) {

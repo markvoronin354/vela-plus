@@ -4125,31 +4125,24 @@ private fun BoxScope.PipNavOverlay(state: MapUiState, pipUi: Boolean) {
         val secs = state.nav.remainingDuration
         androidx.compose.material3.Surface(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = PipView.barColor(isAppInDarkTheme()), // fork: the turn card's colors
+            contentColor = Color.White,
         ) {
             Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
                 val glyph = pipGlyph(lead, next)
                 if (glyph != null) {
                     Box(
                         Modifier.fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f))
-                            .padding(horizontal = 6.dp),
+                            .background(PipView.glyphColor(isAppInDarkTheme())) // fork
+                            .width(26.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(glyph, contentDescription = null, modifier = Modifier.size(26.dp))
+                        Icon(glyph, contentDescription = null, modifier = Modifier.size(20.dp))
                     }
                 }
-                Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
+                Column(Modifier.padding(horizontal = 5.dp, vertical = 3.dp)) {
                     val head = if (off != null) pipOffTitle(off) else roadOnly ?: pipShown(state.maneuverText, state)
-                    val bold = off != null || roadOnly != null
-                    Text(
-                        head,
-                        style = if (bold) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (bold) FontWeight.SemiBold else null,
-                        maxLines = if (bold) 1 else 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
+                    PipHeadline(head) // fork: one line always, two covered the arrow
                     Text(
                         listOfNotNull(
                             off?.back?.let { stringResource(app.vela.ui.nav.backToRouteRes(it.side), formatDistance(it.meters)) },
@@ -4213,8 +4206,8 @@ private fun BoxScope.PipTurnCardOverlay(state: MapUiState) {
             // Flush with the window's edges, no margin or rounding (user 2026-10-03): a rounded card
             // inset 4 dp wasted the mini window's width; the window clips its own corners.
             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = PipView.barColor(isAppInDarkTheme()), // fork: the turn card's colors
+            contentColor = Color.White,
         ) {
             Row(
                 Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -4258,8 +4251,8 @@ private fun BoxScope.PipTurnCardOverlay(state: MapUiState) {
         // formatArrivalClock, which follows the phone's 12/24-hour setting (Clock24).
         androidx.compose.material3.Surface(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = PipView.barColor(isAppInDarkTheme()), // fork: the turn card's colors
+            contentColor = Color.White,
         ) {
             val secs = state.nav.remainingDuration
             Row(

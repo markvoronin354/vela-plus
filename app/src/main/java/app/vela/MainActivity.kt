@@ -79,6 +79,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // fork: the mini map goes when the drive ends; the system leaves an open window up.
+        lifecycleScope.launch {
+            kotlinx.coroutines.flow.combine(
+                vm.state.map { it.navigating }.distinctUntilChanged(),
+                androidx.compose.runtime.snapshotFlow { app.vela.ui.PipMode.active.value },
+            ) { navigating, pip -> pip && !navigating }.distinctUntilChanged().collect { if (it) moveTaskToBack(true) }
+        }
         // Over the lock screen while a drive runs and is not paused (Settings > Navigation, on by
         // default): the power button wakes the phone to the route, not the PIN prompt.
         lifecycleScope.launch {
