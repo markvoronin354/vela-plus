@@ -35,6 +35,8 @@ class StretchNamer(
      *  only tiles already read are used. Null when the stretch cannot be made into steps at all. */
     private val tiles: suspend (HybridRoute.Stretch, fetch: Boolean) -> Named?,
     private val hedgeAfterMs: Long,
+    /** fork: past this wait for the matcher the tiles' names are taken (FastReroute); null waits it out. */
+    private val matchWaitMs: Long? = null,
 ) {
     enum class Source { MATCHED, TILES, BARE }
 
@@ -49,7 +51,9 @@ class StretchNamer(
 
     /** The best steps for [st]. Run under the route's deadline; what is finished when it passes
      *  is still there for [inHand]. */
-    suspend fun name(st: HybridRoute.Stretch): Named? = coroutineScope {
+    suspend fun name(st: HybridRoute.Stretch): Named? = if (matchWaitMs != null) { // fork
+        app.vela.core.data.FastReroute.matchOrTiles({ match(st) }, { tiles(st, true) }, matchWaitMs, ::withoutEdges)?.also { best[st] = it }
+    } else coroutineScope {
         val failed = CompletableDeferred<Unit>()
         val hedge = async {
             withTimeoutOrNull(hedgeAfterMs) { failed.await() }

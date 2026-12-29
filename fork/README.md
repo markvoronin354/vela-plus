@@ -44,6 +44,11 @@ Vela with a signed-in Google account. Builds as its own app (`dev.wayfinder.vela
 - It opens from the moon button, when the screen goes off in a drive, or after a chosen time without a touch. "Show the map near turns" uses the same distance as Vela's turn wake.
 - The drive's notification is not updated while Vela's window has the focus, and is brought up to date when it loses it (`NavCardHold`). An update makes a status bar chip or an island redraw, which lifts the whole screen to 60 Hz for most of a second.
 
+## Faster reroutes (`FastReroute`, :core)
+
+- A reroute in a drive no longer sits out a service that is late. Street names come from the map tiles once the map matcher has taken 350 ms (it was waited for up to 1.2 s), the check of the open router's names runs beside that wait, and Google's route is used once the open router has taken 1.5 s (up to 6 s or more before). The re-checks later in the drive fill in what was missing. A trip with stops still waits for the open router.
+- The arrow goes to the car's position once two fixes in a row are 8 m or more ahead of it (`AlongCatchUp`, :core). With a weak GPS signal it trailed by up to 17 m for several seconds.
+
 ## Mini map (`app.vela.ui.map.PipView`)
 
 - A drive's picture-in-picture window follows Google Maps': flat, zoomed out, a small arrow, no street bubbles, and one bar along the bottom with the turn, its road and the arrival time. The bar takes the turn card's colors from the theme. "Turn card in the mini map" (off here) brings back Vela's two cards.

@@ -5853,7 +5853,8 @@ fun VelaMapView(
                 // reported accuracy against the estimate's grown variance. A clean 4 m fix pulls
                 // most of the way; a 25 m urban-canyon one barely moves it, which is exactly the
                 // fix that used to throw the puck a car-length down the road and back.
-                if (reanchor) navPuck.along.reseed(m, myAccuracyM)
+                val fellBehind = navPuck.catchUp.due(if (reanchor) 0.0 else m - navPuck.along.alongM) // fork: AlongCatchUp
+                if (reanchor || fellBehind) navPuck.along.reseed(m, myAccuracyM)
                 else navPuck.along.update(m, myAccuracyM)
             }
             // The fix's OWN (spike-filtered) measurement is the Kalman MEASUREMENT; the
@@ -10916,6 +10917,7 @@ private class NavPuck {
     // noise is averaged down instead of driven straight into the puck — which is what writing the
     // snapped fix into `targetM` and drawing from it used to do.
     val along = app.vela.core.location.AlongRouteFilter()
+    val catchUp = app.vela.core.location.AlongCatchUp() // fork
     var smoothWin = Double.NaN    // the along-route smoothing half-window ACTUALLY in use, eased —
                                   // see the note at its use site: tying it straight to the live
                                   // speed made speed noise into sideways puck movement

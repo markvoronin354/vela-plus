@@ -1448,7 +1448,7 @@ class GoogleMapsDataSource @Inject constructor(
             // Outside the scope when phone first can return ahead of it: a scope waits for its
             // children, and as one this blocking call would hold the phone's route for the rest
             // of URGENT_OSRM_TIMEOUT_MS. The scope's end, or its cancellation, cancels it.
-            val openD = if (phoneFirst) abandonableAsync { openCall() } else async { openCall() }
+            val openD = if (phoneFirst || urgent /* fork: FastReroute */) abandonableAsync { openCall() } else async { openCall() }
             // URGENT (a mid-drive reroute): Google runs on an unstructured scope so a dead or slow
             // Google endpoint cannot hold the reroute. A diagnostics export (issue #397, 2026-09-15)
             // showed reroutes taking 18 to 40 s while OSRM had answered in seconds, because the
@@ -1474,7 +1474,7 @@ class GoogleMapsDataSource @Inject constructor(
                     }.getOrDefault(emptyList())
                 }
             } else null
-            val openRaw = if (phoneD == null) openD.await() else {
+            val openRaw = if (phoneD == null) { if (urgent) app.vela.core.data.FastReroute.openOrGoogle(openD, googleD) else openD.await() /* fork */ } else {
                 val early = kotlinx.coroutines.withTimeoutOrNull(PHONE_FIRST_ONLINE_WAIT_MS) { openD.await() }
                 if (!early.isNullOrEmpty()) early
                 // A dead link that answered meanwhile is back: the plan waits for the open router as usual.
@@ -2035,6 +2035,7 @@ class GoogleMapsDataSource @Inject constructor(
                         // Only a stretch that starts the trip has its first step said.
                         departSaid = st.fromM <= 0.0,
                     ) else null
+                currentCoroutineContext().ensureActive() // fork: a match left behind (FastReroute) changes nothing
                 m?.let {
                     matches[st] = it
                     it.off.forEach { o -> untrusted += app.vela.core.data.naming.HybridRoute.Stretch(st.fromM + o.first, st.fromM + o.second) }
@@ -2088,15 +2089,17 @@ class GoogleMapsDataSource @Inject constructor(
                 urgent -> TILE_HEDGE_URGENT_MS
                 else -> TILE_HEDGE_MS
             },
+            matchWaitMs = if (urgent && !app.vela.core.data.LowDataMode.enabled) app.vela.core.data.FastReroute.MATCH_WAIT_MS else null, // fork
         )
         suspend fun hybridOf(online: Boolean): Route? = coroutineScope {
+            val checkedD = if (online && urgent) async { openChecked?.invoke() } else null // fork: waits beside the naming, not after it
             val named = hybridStretches.map { st ->
                 async(Dispatchers.IO) { st to (if (online) namer.name(st) else namer.inHand(st))?.steps }
             }.awaitAll()
-            if (named.any { it.second == null }) return@coroutineScope null
+            if (named.any { it.second == null }) { checkedD?.cancel(); return@coroutineScope null }
             // The open router's steps that are carried over get their names checked first, at
             // their own positions (the stitch moves them onto Google's line).
-            val openUsed = (if (online) openChecked?.invoke() else null) ?: open
+            val openUsed = (if (checkedD != null) checkedD.await() else if (online) openChecked?.invoke() else null) ?: open
             // THE DRAWN LINE ON THE ROADS' MIDDLE: a stretch with no matched shape would be
             // drawn on Google's own line, which runs in the driving lane and hangs off a
             // street drawn from OpenStreetMap. Its points are moved onto the map's roads
