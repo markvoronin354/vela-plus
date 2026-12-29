@@ -162,7 +162,7 @@ class NavigationService : Service() {
                 .onEach { navSession.onWalkStep(it.tSec) }
                 .launchIn(scope)
             // The drive's state and the car screen together decide the card ([NavServiceMode]).
-            combine(navSession.state, app.vela.car.CarBridge.liveState) { st, carUp -> st to carUp }
+            combine(navSession.state, app.vela.car.CarBridge.liveState, NavCardHold.inFront) { st, carUp, _ -> st to carUp } // fork: NavCardHold
                 .onEach { (st, carUp) -> render(st, carUp) }
                 .launchIn(scope)
         }
@@ -189,7 +189,7 @@ class NavigationService : Service() {
             // lock-screen live update and the status chip.
             NavServiceMode.DRIVE -> {
                 val key = notifKey(s)
-                if (was != NavServiceMode.DRIVE || key != lastNotifKey) {
+                if (NavCardHold.posts(was != NavServiceMode.DRIVE, key != lastNotifKey, NavCardHold.inFront.value)) { // fork
                     lastNotifKey = key
                     runCatching { notificationManager().notify(NOTIF_ID, buildNotification()) }
                 }

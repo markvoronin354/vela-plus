@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity() {
         )
         app.vela.reports.Reports.init(this) // fork
         app.vela.ui.nav.NavSaver.host(this, vm.state) // fork
+        app.vela.service.NavCardHold.host(this) // fork
         app.vela.google.GoogleAccounts.host(this, vm.state.map { it.navigating }.distinctUntilChanged()) // fork
         handleIntent(intent)
         app.vela.diag.DevCommands.attach(this, vm) // the adb developer commands act on this map

@@ -42,6 +42,7 @@ Vela with a signed-in Google account. Builds as its own app (`dev.wayfinder.vela
 - Settings > Navigation > "Navigation refresh rate": the window asks for the chosen rate, also one an adaptive screen lists only among its refresh rates and not its modes (30 or 24 Hz), and MapLibre's frame cap (`HeatCap`) goes to it. Rates the screen does not have are grayed out. Android has the last word on the screen's own rate.
 - "Power saving screen" is laid out as Google Maps' own: a black map with gray roads and a white route (`NavSaverMap`), the turn and trip in white on it (`NavSaverScreen`). Its style is loaded anew on opening and closing, layers it does not want are hidden by minimum zoom, and the map lies over the drive's buttons meanwhile. It has its own "Power saving screen refresh rate", apart from navigation's, and draws at it; with Automatic it asks for 30 Hz and draws at 20.
 - It opens from the moon button, when the screen goes off in a drive, or after a chosen time without a touch. "Show the map near turns" uses the same distance as Vela's turn wake.
+- The drive's notification is not updated while Vela's window has the focus, and is brought up to date when it loses it (`NavCardHold`). An update makes a status bar chip or an island redraw, which lifts the whole screen to 60 Hz for most of a second.
 
 ## Mini map (`app.vela.ui.map.PipView`)
 
