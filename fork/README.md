@@ -23,6 +23,7 @@ Vela with a signed-in Google account. Builds as its own app (`dev.wayfinder.vela
 
 - On by default, Settings > Map > "Search bar at the bottom". The bar, chips and search page are Vela's own; the column holding them is anchored to the bottom and laid out in reverse, so the field is never remounted.
 - The bar rests on an open place or results sheet and hides once that sheet covers most of the screen. Directions keep their card at the top, and anything else that owns the bottom edge sends the bar back up (`BottomSearch.at`).
+- The bar lifts itself over the keyboard, so the window is held in `adjustResize` while any copy of the search chrome is on screen. Otherwise Android pans the window too, and the bar rises twice. The manifest must declare a mode (`adjustPan`): without one Android picks pan again whenever the app comes back.
 - The map's bottom buttons and credits rise by `BottomSearch.lift`; the compass moves up into the free corner (`TopButtons`).
 - The map's buttons are one column in the bottom corner (`MapStack`): locate, parking, report, layers. Each has a switch in Settings > Map > Map buttons, and the rest close up over one that is off.
 

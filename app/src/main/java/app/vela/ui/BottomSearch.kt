@@ -41,6 +41,9 @@ object BottomSearch {
     /** The results sheet's top edge, as [SheetEdge] follows the place sheet's. */
     internal val results = SheetEdge()
 
+    /** Copies of the chrome on screen that lift themselves over the keyboard. Main thread only. */
+    private var keyboardOwners = 0
+
     fun init(context: Context) { on.value = prefs(context).getBoolean(KEY, true) }
 
     fun set(context: Context, value: Boolean) {
@@ -74,13 +77,17 @@ object BottomSearch {
         val activity = LocalContext.current.activity()
         SideEffect { active.value = bottom }
         // The insets lift the bar over the keyboard; the system must not pan the window as well.
-        // Keyed on searchOpen too: a copy of the chrome leaving in a transition resets the mode
-        // after this one set it, so opening the search page sets it again.
+        // Counted: a copy of the chrome leaving in a transition must not reset the mode under the
+        // one that stays. The mode lasts only because the manifest declares one: see MainActivity there.
         val ownKeyboard = bottom && (searchOpen || s.selected == null)
-        DisposableEffect(ownKeyboard, searchOpen) {
+        DisposableEffect(ownKeyboard, activity) {
+            if (!ownKeyboard) return@DisposableEffect onDispose {}
+            keyboardOwners++
             @Suppress("DEPRECATION")
-            if (ownKeyboard) activity?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-            onDispose { activity?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED) }
+            activity?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            onDispose {
+                if (--keyboardOwners == 0) activity?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
+            }
         }
         if (!bottom) return statusBarsPadding()
         val nav = WindowInsets.navigationBars
