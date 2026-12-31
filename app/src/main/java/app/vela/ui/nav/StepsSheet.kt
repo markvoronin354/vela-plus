@@ -729,8 +729,8 @@ fun maneuverIcon(type: ManeuverType): ImageVector = when (maneuverGlyph(type)) {
     ManeuverGlyph.RIGHT -> Sym.TurnRight
     ManeuverGlyph.SLIGHT_LEFT -> Sym.TurnSlightLeft
     ManeuverGlyph.SLIGHT_RIGHT -> Sym.TurnSlightRight
-    ManeuverGlyph.SHARP_LEFT -> Sym.TurnSharpLeft
-    ManeuverGlyph.SHARP_RIGHT -> Sym.TurnSharpRight
+    ManeuverGlyph.SHARP_LEFT -> SharpTurn.Left // fork
+    ManeuverGlyph.SHARP_RIGHT -> SharpTurn.Right // fork
     ManeuverGlyph.UTURN -> Sym.UTurnLeft
     ManeuverGlyph.MERGE -> Sym.Merge
     ManeuverGlyph.ROUNDABOUT -> NEUTRAL_ROUNDABOUT

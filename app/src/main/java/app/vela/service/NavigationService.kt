@@ -17,8 +17,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import app.vela.MainActivity
 import app.vela.R
-import android.graphics.Bitmap
-import app.vela.core.model.ManeuverType
 import app.vela.core.nav.NavSession
 import app.vela.ui.theme.DynamicColor
 import app.vela.ui.formatDistance
@@ -71,11 +69,7 @@ class NavigationService : Service() {
     /** The live update's tracker puck, drawn once per process. */
     private var cachedPuck: android.graphics.Bitmap? = null
     private var cachedPuckKey = "" // PuckStyle.key(): the icon can change mid-drive (PuckPicker)
-    // One-entry glyph cache (state ticks ~1 Hz; the type changes only at each turn).
-    // Keyed on the accent too, so flipping Material You mid-drive recolors the arrow.
-    private var cachedGlyph: Bitmap? = null
-    private var cachedGlyphType: ManeuverType? = null
-    private var cachedGlyphAccent: Int = 0
+    private val turnIcons = NavTurnIcons() // fork
 
     /** What the notification shows now ([NavServiceMode]). */
     private var mode = NavServiceMode.OFF
@@ -334,21 +328,15 @@ class NavigationService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val paused = navSession.state.value.paused
-        // The big left-hand arrow: the CURRENT maneuver's glyph (white on Vela teal), so the
-        // notification shows WHAT to do, not just how far. Cached per type - state ticks every
-        // second and re-rasterizing an identical bitmap each tick is waste.
-        val maneuverType = NavNotifText.glyph(s)
+        // fork: the turn as the small icon (chips and islands show that one) and the large one.
+        val turn = NavTurnIcons.turn(s)
         val accent = accent()
-        val largeIcon = maneuverType?.let { t ->
-            cachedGlyph?.takeIf { cachedGlyphType == t && cachedGlyphAccent == accent } ?: NavGlyphs.bitmap(
-                t,
-                resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_width).coerceAtLeast(96),
-                background = accent,
-            ).also { cachedGlyph = it; cachedGlyphType = t; cachedGlyphAccent = accent }
+        val largeIcon = turn?.let {
+            turnIcons.tile(it, resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_width).coerceAtLeast(96), accent)
         }
         val turnChannel = alert || android.os.SystemClock.elapsedRealtime() < alertUntilMs
         val b = NotificationCompat.Builder(this, if (turnChannel) TURN_CHANNEL_ID else CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_nav)
+            .setSmallIcon(turn?.let { turnIcons.small(it, resources.displayMetrics.density) } ?: IconCompat.createWithResource(this, R.drawable.ic_nav)) // fork: NavTurnIcons
             .setContentTitle(title)
             .setContentText(text)
             .setLargeIcon(largeIcon)

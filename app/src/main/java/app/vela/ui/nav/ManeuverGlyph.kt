@@ -5,7 +5,7 @@ import app.vela.core.model.ManeuverType
 /**
  * The picture a maneuver type gets, shared by every surface that draws one: the turn card, the
  * step list and picture-in-picture through [maneuverIcon], and the notification and Android Auto
- * through [app.vela.service.NavGlyphs]. One table, so the surfaces cannot drift apart.
+ * through [app.vela.service.NavTurnIcons]. One table, so the surfaces cannot drift apart.
  *
  * Ramps, forks and keeps get the slight-left or slight-right arrow, which points only where the
  * driver goes. A glyph that also drew the branch not taken read as a road sign allowing either

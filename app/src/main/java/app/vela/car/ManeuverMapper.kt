@@ -62,14 +62,14 @@ object ManeuverMapper {
             // the card shows when the router actually said otherwise.
             b.setRoundaboutExitNumber(m.roundaboutExit?.takeIf { it > 0 } ?: 1)
         }
-        glyph(m.type)?.let { b.setIcon(it) }
+        glyph(m.type, m.roundabout)?.let { b.setIcon(it) }
         return b.build()
     }
 
     /** The phone's glyph for a maneuver. Android Auto draws no turn card for a step whose maneuver
      *  has no icon, so every maneuver sent to the car gets one. */
-    private fun glyph(type: ManeuverType): androidx.car.app.model.CarIcon? = runCatching {
-        val bmp = app.vela.service.NavGlyphs.bitmap(type, GLYPH_PX, android.graphics.Color.TRANSPARENT)
+    private fun glyph(type: ManeuverType, roundabout: app.vela.core.model.RoundaboutGeometry? = null): androidx.car.app.model.CarIcon? = runCatching {
+        val bmp = app.vela.service.NavTurnIcons.draw(app.vela.service.NavTurnIcons.Turn(type, roundabout), GLYPH_PX) // fork
         androidx.car.app.model.CarIcon.Builder(androidx.core.graphics.drawable.IconCompat.createWithBitmap(bmp)).build()
     }.getOrNull()
 
