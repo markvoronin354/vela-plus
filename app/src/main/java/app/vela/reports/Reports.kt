@@ -71,6 +71,7 @@ internal object Reports {
     }
 
     fun close() {
+        if (!sheet) return // already sliding away
         sheet = false
         if (sending?.isActive != true) letGo()
     }
@@ -96,7 +97,7 @@ internal object Reports {
     }
 
     fun report(kind: ReportKind) {
-        if (sending?.isActive == true) return
+        if (!sheet || sending?.isActive == true) return // a tap on a sheet sliding away reports nothing
         val rehearse = practice // as it stood at the tap
         sheet = false
         sending = scope.launch {

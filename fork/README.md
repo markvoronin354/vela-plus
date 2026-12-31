@@ -18,6 +18,7 @@ Vela with a signed-in Google account. Builds as its own app (`dev.wayfinder.vela
 - The module answers only an app signed with this fork's key (`ReportBridge.VELA_CERT`); change the key and it must change too.
 - Practice mode (on until switched off) does everything but the send. The module also sends nothing unless a request says `real`.
 - A request is never repeated, since a repeat could make a second report. The place is the phone's own, never a simulated one.
+- The sheet slides up from the bottom edge and back down, and the strip after it does the same over a shorter way. A tap on a sheet that is leaving does nothing.
 
 ## Search at the bottom (`app.vela.ui.BottomSearch`)
 

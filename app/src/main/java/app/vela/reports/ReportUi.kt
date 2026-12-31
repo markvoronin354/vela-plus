@@ -1,6 +1,18 @@
 package app.vela.reports
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.vela.R
 import app.vela.ui.icons.Sym
@@ -73,23 +86,35 @@ internal fun BoxScope.ReportMapButton(dark: Boolean, bottom: Dp) {
 /** The report sheet and the strip that follows it; drawn once, above everything ([app.vela.MainActivity]). */
 @Composable
 internal fun ReportOverlay() {
-    Reports.strip?.let { ReportStrip(it) }
-    if (Reports.sheet) ReportSheet()
+    // The strip on its way out keeps the words it last had.
+    val last = remember { arrayOfNulls<Reports.Strip>(1) }
+    val strip = Reports.strip ?: last[0]
+    last[0] = strip
+    AnimatedVisibility(Reports.strip != null, enter = slideInVertically(RISE) { it / 6 } + fadeIn(), exit = slideOutVertically(DROP) { it / 6 } + fadeOut(tween(DROP_MS))) {
+        strip?.let { ReportStrip(it) }
+    }
+    // The shade fades while the card slides, so each part carries its own motion.
+    AnimatedVisibility(Reports.sheet, enter = EnterTransition.None, exit = ExitTransition.None) { ReportSheet() }
 }
 
+private const val DROP_MS = 200
+private val RISE = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset(1, 1))
+private val DROP = tween<IntOffset>(DROP_MS, easing = FastOutLinearInEasing)
+
 @Composable
-private fun ReportSheet() {
+private fun AnimatedVisibilityScope.ReportSheet() {
     // Drawn in the app, not a Dialog: a dialog window is placed under the status bar at full height,
     // which pushes its bottom off the screen.
-    BackHandler(onBack = Reports::close)
-    Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = Reports::close),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
+    BackHandler(enabled = Reports.sheet, onBack = Reports::close)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            Modifier.animateEnterExit(fadeIn(), fadeOut(tween(DROP_MS))).fillMaxSize().background(Color.Black.copy(alpha = 0.5f))
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = Reports::close),
+        )
         Surface(
             // Takes taps that miss a tile, so they do not close the sheet.
             onClick = {}, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.statusBarsPadding().navigationBarsPadding().padding(12.dp).widthIn(max = 560.dp).fillMaxWidth(),
+            modifier = Modifier.animateEnterExit(slideInVertically(RISE) { it }, slideOutVertically(DROP) { it }).statusBarsPadding().navigationBarsPadding().padding(12.dp).widthIn(max = 560.dp).fillMaxWidth(),
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
