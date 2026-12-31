@@ -2879,6 +2879,7 @@ private fun SearchResults(
                 else -> list
             }
         }
+        .let { list -> if (listName != null && sortMode == 0) list else list.sortedBy { it.permanentlyClosed } } // fork: closed for good goes last
     // Tell the map which pins survived (sort doesn't change membership, so it isn't a key).
     LaunchedEffect(openOnly, soonMin, minRating, priceMax, accessibleOnly, results) {
         onShownChange(

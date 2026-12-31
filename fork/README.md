@@ -62,7 +62,7 @@ Vela with a signed-in Google account. Builds as its own app (`dev.wayfinder.vela
 
 ## Small options (`app.vela.ui.ForkOptions`)
 
-- Search: results start nearest first, and the arrows on suggestions are off. An opened list keeps its own order.
+- Search: results start nearest first, and the arrows on suggestions are off. Permanently closed places go last under every sort. An opened list keeps its own order.
 - Navigation: "Button on the navigation bar" (`NavBarPick`) puts any of the drive's buttons, or none, in the bar's right slot; it then does not float over the map. It replaces Vela's pause switch, and pause and sound are separate round buttons. A paused drive always shows its resume button.
 - Navigation: a switch for each round button and the compass (in a drive only; the home map keeps its own), and a "Driving" entry in the app icon's menu (`DrivingShortcut`).
 - Navigation: the floating buttons, the compass and the Re-center pill take the bottom bar's colors (`navFabLook`), without Material's surface tint. The speed box and its limit sign are sized after Google Maps' box.
