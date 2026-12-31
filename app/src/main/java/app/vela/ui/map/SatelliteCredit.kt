@@ -40,10 +40,10 @@ internal fun BoxScope.SatelliteCredit(state: MapUiState, metersPerPixel: State<D
             val mpp = metersPerPixel.value
             if (mpp <= 0.0) 0.0 else kotlin.math.ln(78271.517 * kotlin.math.cos(Math.toRadians(lat)) / mpp) / kotlin.math.ln(2.0)
         }
-        val deep = SatDeep.forStyle(state.satDeep, app.vela.ui.GoogleFree.on.value)
+        val deep = app.vela.ui.SatelliteSource.deep(state.satDeep) // fork
         val (from, to) = if (deep < 0) SatDeep.fade(deep) else (Float.MAX_VALUE to Float.MAX_VALUE)
         val googleDeep = zoomNow >= from
-        val googleOnly = zoomNow >= to
+        val googleOnly = zoomNow >= to || app.vela.ui.SatelliteSource.google // fork
         // Drawn on the map: the map's light or dark, as the scale bar's.
         val ink = if (app.vela.ui.theme.isMapDark()) Color(0xFFB8C2CC) else Color(0xFF4A4A4A)
         Text(

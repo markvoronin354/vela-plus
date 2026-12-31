@@ -67,6 +67,8 @@ internal fun MapSettingsScreen(onBack: () -> Unit, homeSet: Boolean = false) {
             hint = stringResource(R.string.settings_topography_hint),
         )
         GroupDivider()
+        app.vela.ui.SatelliteSourceRow() // fork
+        GroupDivider()
         ToggleRow( // fork
             label = stringResource(R.string.settings_bottom_search),
             checked = app.vela.ui.BottomSearch.on.value,

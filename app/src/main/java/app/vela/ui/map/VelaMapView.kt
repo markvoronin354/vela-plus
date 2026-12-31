@@ -2092,7 +2092,7 @@ fun VelaMapView(
     LaunchedEffect(satelliteOn, satDeep, styleRef) {
         val style = styleRef ?: return@LaunchedEffect
         // -1 is the Google imagery fallback where Esri tops out; without Google, no deep layer.
-        runCatching { ensureSatelliteDeep(style, satelliteOn, SatDeep.forStyle(satDeep, app.vela.ui.GoogleFree.on.value)) }
+        runCatching { ensureSatelliteDeep(style, satelliteOn, app.vela.ui.SatelliteSource.deep(satDeep)) }
     }
 
     // Transit itinerary preview (issue #233): draw/clear the expanded chooser row's legs.
@@ -5946,7 +5946,7 @@ fun VelaMapView(
         // The offline basemap rides the key: entering or leaving an installed region reloads the
         // style with its tile source pointed at the local archive (or back at OpenFreeMap), and so
         // does the streamed map going offline (fonts and sprite from files, SPEC 7.5).
-        val styleKey = "$styleUri|dark=$darkTheme|amoled=$amoled|pal=${app.vela.ui.MapColors.current()}|sat=$satelliteOn|hn=${app.vela.ui.HouseNumbers.level.value}|names=${app.vela.ui.MapNames.mode.value}|base=${basemapArchive ?: ""}|saver=${app.vela.ui.nav.NavSaver.showing}"
+        val styleKey = "$styleUri|dark=$darkTheme|amoled=$amoled|pal=${app.vela.ui.MapColors.current()}|sat=${app.vela.ui.SatelliteSource.key(satelliteOn)}|hn=${app.vela.ui.HouseNumbers.level.value}|names=${app.vela.ui.MapNames.mode.value}|base=${basemapArchive ?: ""}|saver=${app.vela.ui.nav.NavSaver.showing}"
         if (appliedStyleKey != styleKey) {
             appliedStyleKey = styleKey
             // An installed offline basemap, or the streamed map held offline, wins over every style
@@ -9489,7 +9489,8 @@ private fun ensureSatellite(style: Style, on: Boolean) {
     val present = style.getLayer(SAT_LAYER) != null
     if (on && !present) {
         if (style.getSource(SAT_SRC) == null) {
-            style.addSource(RasterSource(SAT_SRC, TileSet("2.2.0", SAT_TILES).apply { maxZoom = 19f }, 256))
+            val (tiles, deepest) = app.vela.ui.SatelliteSource.base(SAT_TILES) // fork
+            style.addSource(RasterSource(SAT_SRC, TileSet("2.2.0", tiles).apply { maxZoom = deepest }, 256))
         }
         val layer = RasterLayer(SAT_LAYER, SAT_SRC).withProperties(
             // Dim + desaturate a touch so the white-halo labels stay readable over bright

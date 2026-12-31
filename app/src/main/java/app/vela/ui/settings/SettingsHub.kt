@@ -348,6 +348,7 @@ private val SEARCH_INDEX: List<Pair<Int, SettingsSection>> = listOf(
     R.string.fork_map_buttons to SettingsSection.MAP, // fork
     R.string.map_layers to SettingsSection.MAP, // fork
     R.string.fork_map_locate to SettingsSection.MAP, // fork
+    R.string.fork_google_satellite to SettingsSection.MAP, // fork
     R.string.settings_transit_lines_metro to SettingsSection.MAP,
     R.string.settings_transit_lines_trains to SettingsSection.MAP,
     R.string.settings_parking_button to SettingsSection.MAP,

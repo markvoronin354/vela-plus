@@ -34,4 +34,6 @@
     <string name="fork_speed_browse_hint" translatable="false">While you move without a route, and in driving mode. The car screen follows it too.</string>
     <string name="fork_speed_nav" translatable="false">While navigating</string>
     <string name="fork_speed_nav_hint" translatable="false">On the phone and on the car screen.</string>
+    <string name="fork_google_satellite" translatable="false">Google satellite imagery</string>
+    <string name="fork_google_satellite_hint" translatable="false">Satellite view shows Google\'s photos instead of Esri\'s. Google sees which areas you look at.</string>
 </resources>

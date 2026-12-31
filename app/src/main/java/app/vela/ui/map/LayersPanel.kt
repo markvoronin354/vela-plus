@@ -247,6 +247,9 @@ private fun LayersPanel(vm: MapViewModel, onClose: () -> Unit) {
             app.vela.ui.SheetCloseButton(onClose)
         }
         TileRows(mapTypeTiles(firstTile, vm::onSatelliteToggled))
+        if (SatelliteLayer.on.value && !googleFree) { // fork
+            SwitchRow(stringResource(R.string.fork_google_satellite), app.vela.ui.SatelliteSource.google) { app.vela.ui.ForkOptions.googleSatellite.set(ctx, it) }
+        }
         GroupTitle(stringResource(R.string.map_layers_details))
         TileRows(
             listOf(

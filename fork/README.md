@@ -69,6 +69,7 @@ Vela with a signed-in Google account. Builds as its own app (`dev.wayfinder.vela
 - Navigation: the floating buttons, the compass and the Re-center pill take the bottom bar's colors (`navFabLook`), without Material's surface tint. The speed box and its limit sign are sized after Google Maps' box.
 - Navigation: "Show speed and speed limit" is two switches, the home map (moving without a route, driving mode) and navigation (`SpeedDisplay.shown`). The car screen follows both.
 - Appearance: "Floating theme" (`Floating`: every bottom sheet and the drive's bar take their margins and shape from it) and "Highest refresh rate" (off, `NavRefreshRate.FASTEST`).
+- Satellite: "Google satellite imagery" (off; Settings > Map, and in the layers panel while satellite is on) takes Google's photos at every zoom instead of Esri's (`SatelliteSource`). "Use Vela without Google" keeps it on Esri. The address is `satelliteTileUrl` from the remote settings.
 - Layers panel: a Labels tile, the same switch as the Google labels list's "Show on map".
 - Apple Maps links: `AppleMapsLink` in :core. Android hands them over only after they are added under the app's "Open by default" page.
 
