@@ -142,10 +142,10 @@ fun GoogleStyleDirectionsPanel(
     // A third, smaller state below the summary (issue #616): the time and Start on one line, so a
     // small screen can see the route. Handle tap: summary <-> minimized (list -> summary); swipe
     // down from the summary minimizes, swipe up restores; a map pan minimizes.
-    val minimized = remember { mutableStateOf(false) }
+    val minimized = rememberStartsMinimized() // fork: opens as the bar
     // Back on the minimized picker brings the picker back; only the next Back leaves the route.
-    RoutePanelBack(minimized.value) { minimized.value = false }
-    var downPull by remember { mutableStateOf(0f) }
+    val fold = rememberMinimizeFold(minimized) // fork: summary <-> bar glides with the finger
+    RoutePanelBack(minimized.value && fold.opened) { minimized.value = false } // fork: a bar never opened leaves on Back
     val bodyMax = (LocalConfiguration.current.screenHeightDp * 0.58f).let { cap -> bodyMaxDp?.let { minOf(cap, it) } ?: cap }
     val bodyH = remember { Animatable(0f) }
     val settleSpec = remember { spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 350f) }
@@ -160,27 +160,24 @@ fun GoogleStyleDirectionsPanel(
     }
     fun dragBy(dyPx: Float) {
         val dyDp = with(density) { dyPx.toDp().value }
-        if (minimized.value) { downPull += dyDp; return }
-        if (bodyH.value <= 0f && dyDp > 0f) downPull += dyDp else if (dyDp < 0f) downPull = 0f
-        scope.launch { bodyH.snapTo((bodyH.value - dyDp).coerceIn(0f, bodyMax)) }
+        scope.launch {
+            // fork: below the summary the drag moves the fold
+            if (bodyH.value <= 0f && (dyPx > 0f || fold.open.value < 1f)) fold.dragBy(dyPx)
+            else bodyH.snapTo((bodyH.value - dyDp).coerceIn(0f, bodyMax))
+        }
     }
     fun settle(velocityPxPerSec: Float) {
         val vDp = with(density) { velocityPxPerSec.toDp().value }
-        val pulled = downPull; downPull = 0f
-        if (minimized.value) {
-            if (vDp < -FLING_COMMIT_DPS || pulled < -40f) minimized.value = false
-            return
-        }
-        if (bodyH.value <= 0f && (vDp > FLING_COMMIT_DPS || pulled > 40f)) { minimized.value = true; return }
+        scope.launch {
+        if (fold.settle(velocityPxPerSec, with(density) { FLING_COMMIT_DPS.dp.toPx() })) return@launch // fork
         val naturalEnd = decay.calculateTargetValue(bodyH.value, -vDp)
         val target = when {
             vDp < -FLING_COMMIT_DPS -> bodyMax
             vDp > FLING_COMMIT_DPS -> 0f
             else -> if (kotlin.math.abs(naturalEnd) < kotlin.math.abs(bodyMax - naturalEnd)) 0f else bodyMax
         }
-        scope.launch {
-            bodyH.animateTo(target, settleSpec, initialVelocity = -vDp)
-            collapsed.value = target == 0f
+        bodyH.animateTo(target, settleSpec, initialVelocity = -vDp)
+        collapsed.value = target == 0f
         }
     }
     val conn = remember {
@@ -227,7 +224,7 @@ fun GoogleStyleDirectionsPanel(
             ) {
                 Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(dim.copy(alpha = 0.4f)))
             }
-            if (minimized.value) {
+            MinimizeFoldLayout(fold, bar = { // fork: was an if with an early return, which jumped
                 val r = activeRoute ?: routes.firstOrNull()
                 Row(
                     Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 2.dp),
@@ -252,8 +249,7 @@ fun GoogleStyleDirectionsPanel(
                         }
                     }
                 }
-                return@Column
-            }
+            }) {
             // Header: the mode is the title, the actions are round buttons (Google's grammar). In
             // landscape the title gives way to the tabs, which name the mode anyway.
             Row(
@@ -570,6 +566,7 @@ fun GoogleStyleDirectionsPanel(
                     // the same thing.
                 }
             }
+            } // fork: MinimizeFoldLayout
         }
     }
 }

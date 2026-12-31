@@ -74,6 +74,7 @@ Vela with a signed-in Google account. Builds as its own app (`dev.wayfinder.vela
 ## Other changes
 
 - Every drawer has an X in its corner (`SheetCloseButton` where Vela had none).
+- The route picker glides between its summary and its one-line bar, and follows the finger (`MinimizeFold`). It opens as the bar.
 - The self-updater offers nothing: upstream's releases are a different app.
 - Recent searches and places keep 30 entries instead of 8.
 - The "Then" tab under the turn card takes the card's whole width when it would end inside the card's rounded corner (`thenTabWidth`).
