@@ -62,11 +62,13 @@ object ForkOptions {
     val navReport = ForkSwitch("fork_nav_report", true)
     val mapLocate = ForkSwitch("fork_map_locate", true)
     val mapReport = ForkSwitch("fork_report_button", true)
+    /** The OpenStreetMap and imagery credits over the map. Settings > About names the sources either way. */
+    val mapCredits = ForkSwitch("fork_map_credits", true)
     /** Google's photos in satellite view, see [SatelliteSource]. */
     val googleSatellite = ForkSwitch("fork_google_satellite", false)
 
     fun init(c: Context) {
-        listOf(sortNearest, fillArrows, fastScreen, floating, drivingShortcut, navCompass, navOverview, navSound, navPause, navSearch, navReport, mapLocate, mapReport, googleSatellite).forEach { it.init(c) }
+        listOf(sortNearest, fillArrows, fastScreen, floating, drivingShortcut, navCompass, navOverview, navSound, navPause, navSearch, navReport, mapLocate, mapReport, mapCredits, googleSatellite).forEach { it.init(c) }
         NavBarPick.init(c)
         DrivingShortcut.sync(c)
     }

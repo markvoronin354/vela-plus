@@ -303,6 +303,7 @@ private fun androidx.compose.foundation.layout.BoxScope.OsmCredit(
     bottom: androidx.compose.ui.unit.Dp,
     movingFree: Boolean,
 ) {
+    if (!app.vela.ui.ForkOptions.mapCredits.on.value) return // fork
     val context = LocalContext.current
     val shown by androidx.compose.animation.core.animateFloatAsState(
         if (app.vela.ui.nav.VoiceSlideOutOpen.value) 0f else 1f,
@@ -6877,7 +6878,7 @@ private fun androidx.compose.foundation.layout.BoxScope.ScaleBarReader(
         modifier = Modifier
             .align(Alignment.BottomStart)
             .navigationBarsPadding()
-            .padding(start = 46.dp, bottom = 30.dp + chromeLift + speedBoxLift(movingFree)),
+            .padding(start = 46.dp, bottom = (if (app.vela.ui.ForkOptions.mapCredits.on.value) 30.dp else 10.dp) + chromeLift + speedBoxLift(movingFree)), // fork: down into the credit's place
     )
 }
 

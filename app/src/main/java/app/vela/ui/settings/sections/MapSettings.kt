@@ -69,6 +69,8 @@ internal fun MapSettingsScreen(onBack: () -> Unit, homeSet: Boolean = false) {
         GroupDivider()
         app.vela.ui.SatelliteSourceRow() // fork
         GroupDivider()
+        app.vela.ui.ForkRow(app.vela.ui.ForkOptions.mapCredits, R.string.fork_map_credits, R.string.fork_map_credits_hint) // fork
+        GroupDivider()
         ToggleRow( // fork
             label = stringResource(R.string.settings_bottom_search),
             checked = app.vela.ui.BottomSearch.on.value,

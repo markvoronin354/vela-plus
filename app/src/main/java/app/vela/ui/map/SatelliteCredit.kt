@@ -26,6 +26,7 @@ import app.vela.R
 @Composable
 internal fun BoxScope.SatelliteCredit(state: MapUiState, metersPerPixel: State<Double>, start: Dp, bottom: Dp) {
     if (!app.vela.ui.SatelliteLayer.on.value) return
+    if (!app.vela.ui.ForkOptions.mapCredits.on.value) return // fork
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier

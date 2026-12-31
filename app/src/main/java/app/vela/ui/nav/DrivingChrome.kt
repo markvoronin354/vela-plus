@@ -206,7 +206,7 @@ internal fun BoxScope.DrivingChrome(state: MapUiState, vm: MapViewModel) {
         if (VoiceSlideOutOpen.value) 0f else 1f,
         label = "drivingCredit",
     )
-    Text(
+    if (app.vela.ui.ForkOptions.mapCredits.on.value) Text( // fork
         stringResource(R.string.map_osm_attribution),
         style = MaterialTheme.typography.labelSmall,
         color = if (app.vela.ui.theme.isMapDark()) Color(0xFFB8C2CC) else Color(0xFF4A4A4A),
