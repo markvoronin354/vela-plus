@@ -553,7 +553,7 @@ fun ManeuverBanner(
             // Google's "Then" tab: hangs off the card's lower left, a shade darker than the card.
             Card(
                 // As wide as its text needs, up to the whole card.
-                Modifier.fillMaxWidth().wrapContentWidth(Alignment.Start).onSizeChanged { tabW = it.width },
+                Modifier.fillMaxWidth().wrapContentWidth(Alignment.Start).thenTabWidth(24.dp).onSizeChanged { tabW = it.width }, // fork: thenTabWidth
                 shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp),
                 colors = CardDefaults.cardColors(containerColor = thenContainer, contentColor = content),
             ) {
